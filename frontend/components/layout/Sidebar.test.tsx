@@ -24,6 +24,13 @@ describe("Sidebar", () => {
     expect(screen.queryByRole("link", { name: /ניהול משתמשים/ })).not.toBeInTheDocument()
   })
 
+  it("shows the results analysis link to every user", () => {
+    useSession.mockReturnValue({ data: { user: { role: "user" } } })
+    render(<Sidebar />)
+
+    expect(screen.getByRole("link", { name: /ניתוח תוצאות/ })).toHaveAttribute("href", "/analysis")
+  })
+
   it("shows admin-only links for an admin user", () => {
     useSession.mockReturnValue({ data: { user: { role: "admin" } } })
     render(<Sidebar />)

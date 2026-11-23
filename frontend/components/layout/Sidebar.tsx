@@ -1,6 +1,6 @@
 "use client"
 
-import { LayoutDashboard, Users, Settings, LogOut } from "lucide-react"
+import { LayoutDashboard, Users, Settings, LogOut, PieChart } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
@@ -11,6 +11,11 @@ const navItems = [
     label: "דשבורד",
     href: "/dashboard",
     icon: LayoutDashboard,
+  },
+  {
+    label: "ניתוח תוצאות",
+    href: "/analysis",
+    icon: PieChart,
   },
   {
     label: "ניהול משתמשים",
