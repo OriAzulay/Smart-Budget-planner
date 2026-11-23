@@ -1,4 +1,6 @@
 import axios, { AxiosInstance } from "axios"
+import { DEMO_MODE } from "@/lib/demo/config"
+import { demoAdapter } from "@/lib/demo/mockApi"
 
 let instance: AxiosInstance | null = null
 
@@ -10,6 +12,8 @@ export const apiClient = (): AxiosInstance => {
       headers: {
         "Content-Type": "application/json",
       },
+      // The public demo has no backend: requests are answered in the browser.
+      ...(DEMO_MODE ? { adapter: demoAdapter } : {}),
     })
 
     // Request interceptor to add auth token

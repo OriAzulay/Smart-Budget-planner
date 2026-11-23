@@ -137,7 +137,7 @@ export function SingleLineChart({
     <ChartFrame height={height}>
       <LineChart data={data} margin={{ top: 16, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} vertical={false} />
-        <XAxis dataKey="name" stroke={colors.axis} tickLine={false} fontSize={11} interval={0} padding={{ left: 12, right: 24 }} />
+        <XAxis dataKey="name" stroke={colors.axis} tickLine={false} fontSize={11} interval="preserveStartEnd" minTickGap={6} padding={{ left: 12, right: 24 }} />
         <YAxis stroke={colors.axis} tickFormatter={compact} tickLine={false} axisLine={false} fontSize={12} width={48} domain={["auto", "auto"]} />
         <Tooltip {...tooltip} />
         <Line isAnimationActive={false} type="monotone" dataKey="value" name={name} stroke={colors.primary} strokeWidth={2} dot={{ r: 4, fill: colors.primary }} activeDot={{ r: 6 }} />

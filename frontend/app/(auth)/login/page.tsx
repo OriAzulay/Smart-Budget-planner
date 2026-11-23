@@ -1,17 +1,18 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { DEMO_MODE } from "@/lib/demo/config"
 
 // DEV TOGGLE: set NEXT_PUBLIC_SKIP_LOGIN=false in frontend/.env.local to restore
 // the normal login screen. While true, this page auto-signs-in as the seeded
 // admin user instead of showing the form.
-const SKIP_LOGIN = process.env.NEXT_PUBLIC_SKIP_LOGIN === "true"
+const SKIP_LOGIN = process.env.NEXT_PUBLIC_SKIP_LOGIN === "true" || DEMO_MODE
 
 export default function LoginPage() {
   const router = useRouter()
@@ -44,21 +45,26 @@ export default function LoginPage() {
     }
   }
 
+  // Strict mode runs effects twice in development; a second sign-in would fail its CSRF check.
+  const autoSignInStarted = useRef(false)
+
   useEffect(() => {
-    if (!SKIP_LOGIN) return
+    if (!SKIP_LOGIN || autoSignInStarted.current) return
+    autoSignInStarted.current = true
     signIn("credentials", {
-      email: "admin@admin.com",
-      password: "admin123",
-      redirect: false,
-    }).then((result) => {
-      if (result?.ok) router.push("/dashboard")
+      email: DEMO_MODE ? "demo@smart-budget.example" : "admin@admin.com",
+      password: DEMO_MODE ? "demo" : "admin123",
+      // A full redirect, so the server-side session check sees the new cookie right away.
+      redirectTo: "/dashboard",
     })
-  }, [router])
+  }, [])
 
   if (SKIP_LOGIN) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <p className="text-muted-foreground text-sm">מתחבר אוטומטית (מצב פיתוח)...</p>
+        <p className="text-muted-foreground text-sm">
+          {DEMO_MODE ? "נכנסים לגרסת הדמו..." : "מתחבר אוטומטית (מצב פיתוח)..."}
+        </p>
       </div>
     )
   }

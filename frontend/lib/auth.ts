@@ -2,6 +2,7 @@ import NextAuth from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { authApi } from "./api"
 import { User } from "@/types"
+import { DEMO_MODE, DEMO_USER } from "./demo/config"
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -12,6 +13,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
+        // The demo signs everyone in as the same fictional user, with no backend to ask.
+        if (DEMO_MODE) {
+          return { ...DEMO_USER, accessToken: "demo-token" }
+        }
+
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Invalid credentials")
         }
@@ -55,7 +61,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET,
+  trustHost: true,
   pages: {
     signIn: "/login",
   },

@@ -1,4 +1,5 @@
 import type { Cell, Workbook, Worksheet } from "exceljs"
+import { DEMO_MODE } from "@/lib/demo/config"
 import { HEBREW_MONTHS } from "./parseWorkbook"
 
 // Builds an empty budget workbook in the browser, in the layout parseWorkbook.ts and
@@ -50,6 +51,11 @@ const INSTRUCTIONS = [
   "6. בגיליון עמוד ראשי ממלאים בכל חודש את יתרות הפיקדון וההשקעות. שאר הסיכומים מתעדכנים לבד.",
   "7. שומרים את הקובץ כ-xlsx ומעלים אותו בעמוד ניתוח תוצאות.",
 ]
+
+// The import skill looks for "השקעות ניצן"; the public demo uses neutral names instead.
+const SAVINGS_HEADERS = DEMO_MODE
+  ? ["השקעות 1", "השקעות 2", "חיסכון נוסף", "חשבון נוסף"]
+  : ["השקעות אורי", "השקעות ניצן", "אוצר החייל", "בנק לאומי"]
 
 const NUMBER_FORMAT = "#,##0.00"
 const fill = (argb: string) => ({ type: "pattern" as const, pattern: "solid" as const, fgColor: { argb } })
@@ -163,7 +169,7 @@ function rowOfItem(ws: Worksheet, name: string) {
 }
 
 function fillMainSheet(ws: Worksheet, year: number) {
-  ;["סה''כ", "עו''ש התחלתי (תחילת חודש)", "עו''ש (סוף חודש)", "פיקדון", "השקעות אורי", "השקעות ניצן", "אוצר החייל", "בנק לאומי"].forEach(
+  ;["סה''כ", "עו''ש התחלתי (תחילת חודש)", "עו''ש (סוף חודש)", "פיקדון", ...SAVINGS_HEADERS].forEach(
     (h, i) => header(ws.getCell(4, 2 + i), h)
   )
   header(ws.getCell("J4"), "חודש")

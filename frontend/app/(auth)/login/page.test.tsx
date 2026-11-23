@@ -58,7 +58,7 @@ describe("LoginPage", () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it("auto-signs-in and redirects when the dev skip-login toggle is on", async () => {
+  it("auto-signs-in once and redirects when the dev skip-login toggle is on", async () => {
     process.env.NEXT_PUBLIC_SKIP_LOGIN = "true"
     signIn.mockResolvedValue({ ok: true })
     const { default: LoginPage } = await import("./page")
@@ -70,9 +70,9 @@ describe("LoginPage", () => {
       expect(signIn).toHaveBeenCalledWith("credentials", {
         email: "admin@admin.com",
         password: "admin123",
-        redirect: false,
+        redirectTo: "/dashboard",
       })
     )
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"))
+    expect(signIn).toHaveBeenCalledTimes(1)
   })
 })

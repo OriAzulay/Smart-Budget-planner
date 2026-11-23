@@ -2,10 +2,9 @@
 // .claude/skills/upload_xml/scripts/import_excel.py: tables are found by their header
 // text, never by fixed cell positions. Nothing here touches the network or the backend.
 
-export const HEBREW_MONTHS = [
-  "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
-  "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
-]
+import { HEBREW_MONTHS } from "./months"
+
+export { HEBREW_MONTHS }
 
 const MAIN_SHEET = "עמוד ראשי"
 const MONTH_SHEET_RE = new RegExp(`^(${HEBREW_MONTHS.join("|")})_(\\d{2})$`)

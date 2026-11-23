@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Download, FileSpreadsheet, Lock, TriangleAlert, Upload, X } from "lucide-react"
+import { Download, FileSpreadsheet, Lock, Sparkles, TriangleAlert, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { analyze, categoryAlerts, defaultBudgets, DEFAULT_UNUSUAL_THRESHOLD } from "@/lib/analysis/analyze"
 import { downloadBudgetTemplate } from "@/lib/analysis/budgetTemplate"
-import { BudgetWorkbookError, ParsedWorkbook, readBudgetWorkbook } from "@/lib/analysis/parseWorkbook"
+import { BudgetWorkbookError, parseBudgetBuffer, ParsedWorkbook, readBudgetWorkbook } from "@/lib/analysis/parseWorkbook"
+import { DEMO_YEARS } from "@/lib/demo/seed"
 import { cn } from "@/lib/utils"
 import { AnalysisBanner } from "./AnalysisBanner"
 import { AnalysisSections } from "./AnalysisSections"
@@ -59,6 +60,39 @@ export function AnalysisView() {
       setLoading(false)
       if (inputRef.current) inputRef.current.value = ""
     }
+  }
+
+  // Two years of a fictional family, built in the browser, so the page can be tried without a file.
+  const handleSample = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { demoWorkbookBuffer, demoWorkbookFileName } = await import("@/lib/demo/demoWorkbook")
+      const parsed = await Promise.all(
+        DEMO_YEARS.map(async ({ year }) => parseBudgetBuffer(demoWorkbookFileName(year), await demoWorkbookBuffer(year)))
+      )
+      setWorkbooks(parsed)
+      setYear(undefined)
+    } catch {
+      setError("טעינת נתוני הדוגמה נכשלה. נסו שוב.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSampleDownload = async () => {
+    const { demoWorkbookBuffer, demoWorkbookFileName } = await import("@/lib/demo/demoWorkbook")
+    const year = DEMO_YEARS[DEMO_YEARS.length - 1].year
+    const url = URL.createObjectURL(
+      new Blob([await demoWorkbookBuffer(year)], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      })
+    )
+    const link = document.createElement("a")
+    link.href = url
+    link.download = demoWorkbookFileName(year)
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleTemplateDownload = async () => {
@@ -144,7 +178,7 @@ export function AnalysisView() {
         {workbooks.length === 0 && (
           <div className="space-y-3 mb-4">
             <FileSpreadsheet className="w-10 h-10 mx-auto text-primary" />
-            <p className="text-lg font-semibold text-foreground">גררו לכאן קובץ RiseUp, או בחרו אותו מהמחשב</p>
+            <p className="text-lg font-semibold text-foreground">גררו לכאן קובץ תקציב, או בחרו אותו מהמחשב</p>
             <p className="text-sm text-muted-foreground">
               קובץ .xlsx עם גיליון "עמוד ראשי" וגיליונות חודש כמו "ינואר_26". כדי להשוות לאשתקד, העלו גם את הקובץ של השנה הקודמת.
             </p>
@@ -156,6 +190,18 @@ export function AnalysisView() {
             <Upload className="w-4 h-4" />
             {loading ? "קורא את הקובץ..." : workbooks.length ? "הוספת קובץ" : "בחירת קובץ"}
           </Button>
+
+          {workbooks.length === 0 && (
+            <>
+              <Button type="button" variant="outline" onClick={handleSample} disabled={loading} className="gap-2">
+                <Sparkles className="w-4 h-4" />
+                נסו עם נתוני דוגמה
+              </Button>
+              <button type="button" onClick={handleSampleDownload} className="text-sm text-primary hover:underline">
+                הורדת קובץ הדוגמה
+              </button>
+            </>
+          )}
 
           {workbooks.map((w) => (
             <span key={w.fileName} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm">

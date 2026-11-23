@@ -4,7 +4,10 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "cwd": "./frontend",
       "env": {
@@ -17,9 +20,36 @@
     {
       "name": "backend",
       "runtimeExecutable": "venv\\Scripts\\python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--reload",
+        "--port",
+        "8000"
+      ],
       "port": 8000,
       "cwd": "./backend"
+    },
+    {
+      "name": "frontend-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3001"
+      ],
+      "port": 3001,
+      "cwd": "./frontend",
+      "env": {
+        "NEXTAUTH_URL": "http://localhost:3001",
+        "NEXTAUTH_SECRET": "dev-secret-key",
+        "NEXT_PUBLIC_DEMO_MODE": "true",
+        "NEXT_PUBLIC_SKIP_LOGIN": "false",
+        "NEXT_PUBLIC_API_URL": "http://localhost:9"
+      }
     }
   ]
 }
