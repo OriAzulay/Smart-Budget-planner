@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
+    // Building and reading workbooks with exceljs takes a few seconds when all files run in parallel.
+    testTimeout: 20000,
   },
   resolve: {
     alias: {

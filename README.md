@@ -4,6 +4,8 @@
 
 **A Hebrew, right-to-left family budget app: monthly income and expenses, yearly balances, and an in-browser analysis of any budget spreadsheet.**
 
+[![CI](https://github.com/OriAzulay/Smart-Budget-planner/actions/workflows/ci.yml/badge.svg?branch=demo-mode)](https://github.com/OriAzulay/Smart-Budget-planner/actions/workflows/ci.yml)
+
 [**▶ Try the live demo**](https://budgy-planner-demo.vercel.app) · [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Run locally](#run-locally)
 
 ![A tour of the demo: the dashboard, a month tab, and the results analysis](docs/media/tour.gif)
@@ -34,6 +36,8 @@ Upload one or more `.xlsx` budget workbooks, or press *"נסו עם נתוני �
 There is also a downloadable Excel template in the expected format.
 
 ## Screenshots
+
+The screenshots show the app filled with sample data. The live demo starts empty.
 
 | | Light | Dark |
 |---|---|---|
@@ -68,6 +72,8 @@ flowchart LR
 - **Normal mode:** the Next.js frontend talks to a FastAPI backend over a JWT-authenticated REST API (routers → services → schemas/models).
 - **Demo mode** (`NEXT_PUBLIC_DEMO_MODE=true`): an axios adapter answers every API call in the browser from an in-memory store that starts empty, with the same response shapes as the backend. Sign-in is automatic and no server is needed, so the demo deploys as a plain Next.js app.
 - **Analysis:** `lib/analysis/parseWorkbook.ts` finds tables in the workbook by their header text rather than fixed cell positions, and reads the user's own category mapping from the formulas in each month sheet. `lib/analysis/analyze.ts` turns that into the numbers above.
+
+More detail on the code is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### Tech stack
 
