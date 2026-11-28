@@ -1,10 +1,25 @@
 "use client"
 
-import { FlaskConical, RotateCcw } from "lucide-react"
+import { useEffect, useState } from "react"
+import { FlaskConical, RotateCcw, Sparkles } from "lucide-react"
 import { DEMO_MODE } from "@/lib/demo/config"
+import { isDemoSampleOn, SAMPLE_OWNER, setDemoSample } from "@/lib/demo/mockApi"
+
+const buttonClass =
+  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium text-primary hover:bg-accent transition-colors"
 
 export function DemoBanner() {
+  // Read after mount: sessionStorage doesn't exist during server rendering.
+  const [sampleOn, setSampleOn] = useState(false)
+  useEffect(() => setSampleOn(isDemoSampleOn()), [])
+
   if (!DEMO_MODE) return null
+
+  // The demo store lives in memory, so a reload rebuilds every page from the new choice.
+  const choose = (on: boolean) => {
+    setDemoSample(on)
+    window.location.reload()
+  }
 
   return (
     <div
@@ -16,14 +31,17 @@ export function DemoBanner() {
         גרסת דמו
       </span>
       <span className="text-muted-foreground">
-        הזינו נתונים משלכם. שום דבר לא נשמר, ורענון מאפס הכול.
+        {sampleOn
+          ? `מוצגים נתוני דוגמה של ${SAMPLE_OWNER} לינואר–מרץ. אפשר לערוך, ושום דבר לא נשמר.`
+          : "הזינו נתונים משלכם. שום דבר לא נשמר, ורענון מאפס הכול."}
       </span>
-      {/* The demo store lives in memory, so a reload is a full reset. */}
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium text-primary hover:bg-accent transition-colors"
-      >
+      {!sampleOn && (
+        <button type="button" onClick={() => choose(true)} className={buttonClass}>
+          <Sparkles className="w-3.5 h-3.5" />
+          לחץ כאן עבור דוגמה
+        </button>
+      )}
+      <button type="button" onClick={() => choose(false)} className={buttonClass}>
         <RotateCcw className="w-3.5 h-3.5" />
         איפוס הדמו
       </button>

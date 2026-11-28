@@ -2,10 +2,11 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios"
 import { HEBREW_MONTHS } from "@/lib/analysis/months"
 import { Grid, GridCell, GridRow, LineItemCategory, MonthLineItem, User } from "@/types"
 import { DEMO_USER } from "./config"
-import { demoMonthName, demoMonths } from "./seed"
+import { DemoMonth, demoMonthName, demoMonths } from "./seed"
 
 // Answers the app's API calls in the browser, with the same shapes the FastAPI backend
-// returns. State lives in this module only, so a page refresh empties it again.
+// returns. State lives in this module only, so a page refresh empties it again, unless the
+// visitor asked for the sample data, which is remembered for the browser tab.
 
 interface StoredMonth {
   id: string
@@ -27,6 +28,29 @@ interface Store {
 const DEMO_TAB_YEAR = 2026
 const EMPTY_INCOME_ROWS = ["משכורת א'", "משכורת ב'"]
 const CREATED_AT = "2025-01-01T09:00:00Z"
+const SAMPLE_KEY = "demo-sample"
+/** How many month tabs the sample fills, from January. */
+export const SAMPLE_MONTHS = 3
+export const SAMPLE_OWNER = "בר מוח"
+
+/** Whether this browser tab asked for the sample data. */
+export function isDemoSampleOn() {
+  try {
+    return sessionStorage.getItem(SAMPLE_KEY) === "on"
+  } catch {
+    return false
+  }
+}
+
+/** Remembers the choice for the tab; the caller reloads so every page refetches. */
+export function setDemoSample(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(SAMPLE_KEY, "on")
+    else sessionStorage.removeItem(SAMPLE_KEY)
+  } catch {
+    // Storage blocked: the sample simply won't survive the reload.
+  }
+}
 
 let store: Store | null = null
 
@@ -35,7 +59,7 @@ function newId(s: Store, prefix: string) {
   return `${prefix}-${s.nextId}`
 }
 
-function seedStore(): Store {
+function seedStore(withSample = isDemoSampleOn()): Store {
   const s: Store = { months: [], grids: [], users: [], nextId: 0 }
   const all = demoMonths()
   const year = all.filter((m) => m.year === DEMO_TAB_YEAR)
@@ -49,23 +73,37 @@ function seedStore(): Store {
   const fixedRows = share(sources("fixed"))
   const variableRows = sources("variable").slice(0, 5)
 
+  // With the sample on, the first months carry the seeded family's numbers on the same rows.
+  const sampled = (i: number): DemoMonth | null => (withSample && i < SAMPLE_MONTHS ? year[i] : null)
+
   s.months = year.map((m, i) => {
+    const sample = sampled(i)
     const items: MonthLineItem[] = []
-    const add = (category: LineItemCategory, source: string) =>
-      items.push({ id: newId(s, "item"), category, source, amount: 0, notes: null, order_index: items.length })
-    EMPTY_INCOME_ROWS.forEach((source) => add("income", source))
-    fixedRows.forEach((source) => add("fixed_expense", source))
-    variableRows.forEach((source) => add("variable_expense", source))
+    const add = (category: LineItemCategory, source: string, amount = 0) =>
+      items.push({ id: newId(s, "item"), category, source, amount, notes: null, order_index: items.length })
+    EMPTY_INCOME_ROWS.forEach((source, k) => add("income", source, sample?.income[k]?.amount ?? 0))
+    sample?.income.slice(EMPTY_INCOME_ROWS.length).forEach((x) => add("income", x.source, x.amount))
+    const expense = (source: string) => sample?.expenses.find((e) => e.source === source)?.amount ?? 0
+    fixedRows.forEach((source) => add("fixed_expense", source, expense(source)))
+    variableRows.forEach((source) => add("variable_expense", source, expense(source)))
     return {
       id: newId(s, "month"),
       name: demoMonthName(m),
       order_index: i + 1,
-      starting_balance: 0,
-      ending_balance: 0,
-      notes: null,
+      starting_balance: sample?.opening ?? 0,
+      ending_balance: sample?.closing ?? 0,
+      notes: sample && i === 0 ? `נתוני דוגמה של ${SAMPLE_OWNER}` : null,
       line_items: items,
     }
   })
+  const tabTotals = (i: number) => {
+    const items = s.months[i].line_items
+    const total = (c: LineItemCategory) => items.filter((x) => x.category === c).reduce((a, x) => a + x.amount, 0)
+    return { income: total("income"), expenses: total("fixed_expense") + total("variable_expense") }
+  }
+  const previousDecember = withSample ? all.find((m) => m.year === DEMO_TAB_YEAR - 1 && m.month === 12) ?? null : null
+  // Grid rows and columns that start with the previous December, then January to December.
+  const withOpening = (i: number) => (i === 0 ? previousDecember : sampled(i - 1))
 
   const grid = (key: string, title: string, columns: string[], rows: string[], value: (row: number, col: number) => number | null): Grid => {
     const g: Grid = {
@@ -93,16 +131,33 @@ function seedStore(): Store {
       "יתרות חודשיות",
       ['עו"ש התחלתי (תחילת חודש)', 'עו"ש (סוף חודש)', "פיקדון", "השקעות"],
       ["דצמבר", ...HEBREW_MONTHS],
-      () => null
+      (r, c) => {
+        const m = withOpening(r)
+        return m ? [m.opening, m.closing, m.deposit, m.investments[0] + m.investments[1]][c] : null
+      }
     )
   )
   s.grids.push(
-    grid("monthly_summary", "סיכום חודשי", ["חסכון חודשי", "הוצאות", "הכנסות"], HEBREW_MONTHS, () => null)
+    grid("monthly_summary", "סיכום חודשי", ["חסכון חודשי", "הוצאות", "הכנסות"], HEBREW_MONTHS, (r, c) => {
+      if (!sampled(r)) return null
+      const t = tabTotals(r)
+      return Math.round([t.income - t.expenses, t.expenses, t.income][c] * 100) / 100
+    })
   )
 
-  const houseRows = ['שכ"ד', "ועד", "חשמל", "ארנונה", "גז", "מים", "אינטרנט"]
+  const houseRows: [string, string][] = [
+    ['שכ"ד', "שכר דירה / משכנתא"],
+    ["ועד", "ועד בית"],
+    ["חשמל", "חשמל"],
+    ["ארנונה", "ארנונה"],
+    ["גז", "גז"],
+    ["מים", "מים"],
+    ["אינטרנט", "אינטרנט"],
+  ]
   s.grids.push(
-    grid("fixed_expenses", "הוצאות קבועות", ["דצמבר", ...HEBREW_MONTHS], houseRows, () => null)
+    grid("fixed_expenses", "הוצאות קבועות", ["דצמבר", ...HEBREW_MONTHS], houseRows.map(([label]) => label), (r, c) =>
+      withOpening(c)?.expenses.find((e) => e.source === houseRows[r][1])?.amount ?? null
+    )
   )
 
   s.users = [
@@ -111,6 +166,9 @@ function seedStore(): Store {
     { id: "user-3", name: "יואב לוי", email: "yoav@smart-budget.example", role: "user", is_active: true, created_at: "2025-01-03T10:20:00Z" },
     { id: "user-4", name: "רועי מזרחי", email: "roi@smart-budget.example", role: "user", is_active: false, created_at: "2025-06-18T16:45:00Z" },
   ]
+  if (withSample) {
+    s.users.push({ id: "user-sample", name: SAMPLE_OWNER, email: "bar@smart-budget.example", role: "user", is_active: true, created_at: "2025-12-01T08:00:00Z" })
+  }
   return s
 }
 
@@ -119,9 +177,9 @@ function getStore() {
   return store
 }
 
-/** Back to the empty starting point. */
-export function resetDemoStore() {
-  store = null
+/** Drops the in-memory data; the next request rebuilds it, with or without the sample. */
+export function resetDemoStore(withSample?: boolean) {
+  store = withSample === undefined ? null : seedStore(withSample)
 }
 
 function monthRead(m: StoredMonth) {

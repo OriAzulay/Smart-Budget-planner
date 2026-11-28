@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { analyze } from "@/lib/analysis/analyze"
 import { parseBudgetBuffer } from "@/lib/analysis/parseWorkbook"
 import { demoWorkbookBuffer, demoWorkbookFileName } from "./demoWorkbook"
-import { handleDemoRequest, resetDemoStore } from "./mockApi"
+import { handleDemoRequest, resetDemoStore, SAMPLE_OWNER } from "./mockApi"
 import { DEMO_YEARS, demoMonths, monthTotals } from "./seed"
 
 describe("demo API", () => {
@@ -42,6 +42,34 @@ describe("demo API", () => {
       expect(grid.rows.length).toBeGreaterThan(0)
       expect(grid.rows.every((r: { cells: unknown[] }) => r.cells.length === 0)).toBe(true)
     }
+  })
+
+  it("fills the first three months and the main tables with the sample", () => {
+    resetDemoStore(true)
+    const [, months] = handleDemoRequest("get", "/months") as [number, { id: string }[]]
+    const tabs = months.map((m) => handleDemoRequest("get", `/months/${m.id}`)[1] as any)
+    const seedJan = demoMonths().find((m) => m.year === 2026 && m.month === 1)!
+
+    expect(tabs.slice(0, 3).every((t) => t.total_income > 0 && t.total_expenses > 0)).toBe(true)
+    expect(tabs.slice(3).every((t) => t.total_income === 0 && t.total_expenses === 0)).toBe(true)
+    expect(tabs[0].line_items[0]).toMatchObject({ source: "משכורת א'", amount: seedJan.income[0].amount })
+    expect(tabs[0].starting_balance).toBe(seedJan.opening)
+
+    const [, summary] = handleDemoRequest("get", "/grids/monthly_summary") as [number, any]
+    const income = summary.columns.find((c: { label: string }) => c.label === "הכנסות").id
+    expect(summary.rows[0].cells.find((c: { column_id: string }) => c.column_id === income).value).toBeCloseTo(tabs[0].total_income)
+    expect(summary.rows[3].cells).toEqual([])
+
+    const [, balances] = handleDemoRequest("get", "/grids/monthly_balances") as [number, any]
+    expect(balances.rows.slice(0, 4).every((r: { cells: unknown[] }) => r.cells.length === 4)).toBe(true)
+    expect(balances.rows[4].cells).toEqual([])
+
+    const [, users] = handleDemoRequest("get", "/users") as [number, { name: string }[]]
+    expect(users.map((u) => u.name)).toContain(SAMPLE_OWNER)
+
+    resetDemoStore(false)
+    const [, emptied] = handleDemoRequest("get", `/months/${months[0].id}`) as [number, any]
+    expect(emptied?.total_income ?? 0).toBe(0)
   })
 
   it("keeps edits in memory until reset", () => {
