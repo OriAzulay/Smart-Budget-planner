@@ -11,8 +11,8 @@ const rubik = Rubik({
 })
 
 export const metadata: Metadata = {
-  title: "Dashboard Platform",
-  description: "Professional role-based dashboard platform",
+  title: "תקציב משפחתי | Smart Budget",
+  description: "ניהול תקציב משפחתי וניתוח הוצאות והכנסות",
 }
 
 export default function RootLayout({

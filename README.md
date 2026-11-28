@@ -1,472 +1,151 @@
-# Dashboard Platform
+<div align="center">
 
-A professional, production-ready full-stack dashboard platform with role-based access control, built with modern technologies and best practices.
+# 💰 Smart Budget · תקציב משפחתי
 
-## 🎯 Project Overview
+**A Hebrew, right-to-left family budget app: monthly income and expenses, yearly balances, and an in-browser analysis of any budget spreadsheet.**
 
-Dashboard Platform is a complete web application scaffold featuring:
+<!-- Replace YOUR-DEMO-URL with the Vercel address once the demo is deployed. -->
+[**▶ Try the live demo**](https://YOUR-DEMO-URL) · [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Run locally](#run-locally)
 
-- **Role-Based Access Control (RBAC)**: Admin and User roles with protected routes
-- **Real-time Statistics**: Dashboard with live metrics and charts
-- **User Management**: Admin interface for managing platform users
-- **Secure Authentication**: JWT-based auth with bcrypt password hashing
-- **Modern UI**: Beautiful, responsive design with TailwindCSS and Recharts
-- **Type-Safe**: Full TypeScript implementation with strict mode enabled
-- **Production Ready**: Docker containerization, proper error handling, empty state management
+![A tour of the demo: the dashboard, a month tab, and the results analysis](docs/media/tour.gif)
 
-## 📋 Prerequisites
+</div>
 
-- **Docker Desktop** (recommended) or:
-  - Python 3.11+
-  - Node.js 18+
-  - PostgreSQL 16
+> **About the demo:** it runs entirely in your browser with a fictional family's data. You can edit anything, nothing is saved, and a refresh starts over.
 
-## 🚀 Quick Start (Docker)
+## Features
 
-### One-Command Setup
+**Budget tracking**
+- A tab for every month with income, fixed and variable expenses, and opening and closing balances
+- Editable yearly tables for monthly balances, savings, and recurring house expenses, with row and column totals
+- Light and dark themes, a full right-to-left Hebrew UI, and admin-only user management
 
-```bash
-# 1. Clone or navigate to the project
-cd BudgetApp
+**Results analysis** (`/analysis`)
+Upload one or more `.xlsx` budget workbooks, or press *"נסו עם נתוני דוגמה"* to load sample data. The file is parsed in the browser and never leaves it. The page shows:
 
-# 2. Start all services
-docker compose up --build
+| Area | What it shows |
+|---|---|
+| Overview | Income, expenses and balance per month and for the year, savings rate, monthly averages |
+| Trends | Income vs. expenses over time, unusual months (holidays, vacations, back to school), one-off expenses above a threshold you choose, month-over-month and year-over-year change, cumulative savings |
+| Categories | Average spending by category, fixed vs. variable, necessary vs. optional (adjustable), growing categories, the 10 largest expenses |
+| Income | Stability across months, likely bonus months, a breakdown by source |
+| Planning | Editable budget vs. actual with colour-coded status, an emergency-fund target of 3–6 months of fixed costs, a year-end forecast at the current pace |
+| Metrics & alerts | Housing-to-income ratio, average daily spend, surplus vs. deficit months, and a per-category alert summary |
 
-# 3. In a new terminal, run migrations
-docker compose exec backend alembic upgrade head
+There is also a downloadable Excel template in the expected format.
 
-# 4. Create an initial admin user
-docker compose exec backend python -c "
-from app.services.auth_service import hash_password
-from app.database import AsyncSessionLocal
-from app.models.user import User, UserRole
-import asyncio
+## Screenshots
 
-async def create_admin():
-    async with AsyncSessionLocal() as session:
-        user = User(
-            email='admin@example.com',
-            name='Admin User',
-            hashed_password=hash_password('password123'),
-            role=UserRole.ADMIN,
-            is_active=True
-        )
-        session.add(user)
-        await session.commit()
-        print('Admin user created: admin@example.com / password123')
+| | Light | Dark |
+|---|---|---|
+| Dashboard | ![Dashboard, light](docs/media/light-dashboard.png) | ![Dashboard, dark](docs/media/dark-dashboard.png) |
+| Month tab | ![Month tab, light](docs/media/light-month.png) | ![Month tab, dark](docs/media/dark-month.png) |
+| Analysis: summary | ![Analysis summary, light](docs/media/light-analysis-banner.png) | ![Analysis summary, dark](docs/media/dark-analysis-banner.png) |
+| Analysis: trends | ![Analysis trends, light](docs/media/light-analysis-trends.png) | ![Analysis trends, dark](docs/media/dark-analysis-trends.png) |
+| Analysis: categories | ![Analysis categories, light](docs/media/light-analysis-categories.png) | ![Analysis categories, dark](docs/media/dark-analysis-categories.png) |
+| Analysis: budget | ![Budget vs. actual, light](docs/media/light-analysis-budget.png) | ![Budget vs. actual, dark](docs/media/dark-analysis-budget.png) |
 
-asyncio.run(create_admin())
-"
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Next.js 14 app<br/>(App Router, RTL)"]
+    API["lib/api.ts<br/>axios client"]
+    Mock["Demo adapter<br/>lib/demo"]
+    XLSX["Workbook parser + analysis<br/>lib/analysis (exceljs)"]
+  end
+  Auth["NextAuth v5<br/>credentials"]
+  Backend["FastAPI<br/>async SQLAlchemy 2"]
+  DB[("SQLite / PostgreSQL<br/>Alembic migrations")]
+
+  UI --> API
+  API -- "normal mode" --> Backend --> DB
+  API -- "demo mode" --> Mock
+  UI --> XLSX
+  UI --> Auth -- "JWT" --> Backend
 ```
 
-### Access the Application
+- **Normal mode:** the Next.js frontend talks to a FastAPI backend over a JWT-authenticated REST API (routers → services → schemas/models).
+- **Demo mode** (`NEXT_PUBLIC_DEMO_MODE=true`): an axios adapter answers every API call in the browser from seeded fictional data, with the same response shapes as the backend. Sign-in is automatic and no server is needed, so the demo deploys as a plain Next.js app.
+- **Analysis:** `lib/analysis/parseWorkbook.ts` finds tables in the workbook by their header text rather than fixed cell positions, and reads the user's own category mapping from the formulas in each month sheet. `lib/analysis/analyze.ts` turns that into the numbers above.
 
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
-- **API Docs**: http://localhost:8000/docs (Swagger UI)
-- **PgAdmin**: http://localhost:5050 (admin@admin.com / admin)
+### Tech stack
 
-## 🛠️ Manual Setup (Without Docker)
+| Layer | Tools |
+|---|---|
+| Frontend | Next.js 14, React 18, TypeScript, Tailwind CSS, Recharts, NextAuth v5, exceljs |
+| Backend | FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic, python-jose, passlib |
+| Data | SQLite for development, PostgreSQL via Docker Compose |
+| Tests | Vitest + Testing Library (frontend), pytest + httpx (backend) |
 
-### Backend Setup
+## Run locally
 
-```bash
-# Navigate to backend
-cd backend
-
-# Create virtual environment
-python -m venv venv
-
-# Activate venv
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Create .env file
-cp .env.example .env
-# Edit .env with your PostgreSQL connection string
-
-# Run migrations
-alembic upgrade head
-
-# Start backend server
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### Frontend Setup
+### Demo mode: no backend needed
 
 ```bash
-# Navigate to frontend
 cd frontend
-
-# Create .env.local
-cp .env.local.example .env.local
-
-# Install dependencies
 npm install
+NEXT_PUBLIC_DEMO_MODE=true AUTH_SECRET=dev-secret npm run dev:demo
+```
 
-# Start development server
+Open http://localhost:3001. You're signed in automatically.
+
+### Full app
+
+**Backend** (Python 3.11+)
+
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env           # macOS/Linux: cp .env.example .env
+alembic upgrade head
+python create_admin.py           # creates admin@admin.com / admin123
+uvicorn app.main:app --reload --port 8000
+```
+
+**Frontend** (Node 18+)
+
+```bash
+cd frontend
+npm install
+copy .env.local.example .env.local
 npm run dev
 ```
 
-Access: http://localhost:3000
+Open http://localhost:3000. API docs are at http://localhost:8000/docs. On Windows, `start-dev.bat` starts both servers.
 
-## 👤 Create First Admin User
+## Deploy the demo
 
-### Using Docker
+The demo is a standard Next.js app, so it runs on Vercel's free tier:
 
-See the one-command setup above.
+1. Import the repository in Vercel and set **Root Directory** to `frontend`.
+2. Add environment variables: `NEXT_PUBLIC_DEMO_MODE=true` and `AUTH_SECRET=<a long random string>`.
+3. Deploy, then put the URL in the link at the top of this README.
 
-### Manual Setup - Using cURL
+## Tests
 
 ```bash
-# 1. Register a user
-curl -X POST http://localhost:8000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Admin User",
-    "email": "admin@example.com",
-    "password": "password123"
-  }'
-
-# 2. Update user role via database
-# Using psql or PgAdmin, run:
-# UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
+cd frontend && npm test          # Vitest
+cd backend && pytest             # pytest
 ```
 
-## 📚 API Endpoints
+## Refreshing the screenshots
 
-| Method | Path | Auth Required | Description |
-|--------|------|---|---|
-| POST | `/auth/register` | No | Register new user |
-| POST | `/auth/login` | No | Login and get JWT token |
-| GET | `/auth/me` | Yes | Get current user info |
-| GET | `/users` | Yes* | List all users |
-| GET | `/users/{id}` | Yes* | Get user details |
-| PATCH | `/users/{id}` | Yes* | Update user |
-| DELETE | `/users/{id}` | Yes* | Delete user |
-| GET | `/stats/overview` | Yes | Get platform statistics |
-| GET | `/health` | No | Health check |
+The images in `docs/media` come from a script, so they can be regenerated after UI changes:
 
-*Admin only
-
-## 🔐 Authentication Flow
-
-1. **Registration**: User submits name, email, password → Password hashed with bcrypt → User stored
-2. **Login**: Email + password verified → JWT token generated → Token returned with user data
-3. **Session**: NextAuth manages session using JWT → Token automatically attached to API requests
-4. **Token Refresh**: Token extracted from NextAuth session on every request
-
-## 📁 Project Structure
-
-```
-BudgetApp/
-├── backend/
-│   ├── app/
-│   │   ├── models/
-│   │   │   ├── base.py          # SQLAlchemy base class
-│   │   │   └── user.py          # User model with role enum
-│   │   ├── schemas/
-│   │   │   ├── auth.py          # Auth request/response schemas
-│   │   │   └── user.py          # User CRUD schemas
-│   │   ├── routers/
-│   │   │   ├── auth.py          # Auth endpoints
-│   │   │   ├── users.py         # User management endpoints
-│   │   │   └── stats.py         # Statistics endpoints
-│   │   ├── services/
-│   │   │   └── auth_service.py  # Password hashing, JWT handling
-│   │   ├── database.py          # Async SQLAlchemy setup
-│   │   ├── config.py            # Settings from env
-│   │   ├── dependencies.py      # Auth dependencies
-│   │   └── main.py              # FastAPI app initialization
-│   ├── alembic/                 # Database migrations
-│   ├── requirements.txt
-│   ├── .env.example
-│   └── Dockerfile
-│
-├── frontend/
-│   ├── app/
-│   │   ├── (auth)/
-│   │   │   ├── login/
-│   │   │   │   └── page.tsx     # Login form
-│   │   │   └── register/
-│   │   │       └── page.tsx     # Registration form
-│   │   ├── (dashboard)/
-│   │   │   ├── dashboard/
-│   │   │   │   └── page.tsx     # Main dashboard
-│   │   │   ├── users/
-│   │   │   │   └── page.tsx     # Users management (admin only)
-│   │   │   └── layout.tsx       # Dashboard layout with sidebar
-│   │   ├── api/auth/[...nextauth]/
-│   │   │   └── route.ts         # NextAuth API route
-│   │   ├── layout.tsx           # Root layout with SessionProvider
-│   │   ├── page.tsx             # Home/redirect logic
-│   │   └── globals.css          # Global styles
-│   ├── components/
-│   │   ├── ui/                  # Base UI components
-│   │   ├── layout/
-│   │   │   ├── Sidebar.tsx      # Navigation sidebar
-│   │   │   └── Topbar.tsx       # User menu topbar
-│   │   └── dashboard/
-│   │       ├── StatsCard.tsx    # Statistics card component
-│   │       ├── UsersAreaChart.tsx  # Area chart
-│   │       └── UsersTable.tsx   # Users table with filtering
-│   ├── lib/
-│   │   ├── auth.ts              # NextAuth configuration
-│   │   ├── api.ts               # Axios client & endpoints
-│   │   └── utils.ts             # Utility functions
-│   ├── types/
-│   │   └── index.ts             # TypeScript interfaces
-│   ├── middleware.ts            # Route protection middleware
-│   ├── package.json
-│   ├── tsconfig.json            # Strict mode enabled
-│   ├── tailwind.config.ts
-│   ├── next.config.ts
-│   └── .env.local.example
-│
-├── docker-compose.yml           # Multi-container orchestration
-└── README.md
-```
-
-## 🔒 Security Features
-
-- ✅ Passwords hashed with bcrypt (not stored in plain text)
-- ✅ JWT tokens with configurable expiration (default 10080 minutes)
-- ✅ Role-based access control with permission enforcement
-- ✅ CORS configured for specific origins (http://localhost:3000)
-- ✅ Bearer token validation on protected endpoints
-- ✅ Secure environment variable management (.env not committed)
-- ✅ Active user status checking (inactive users cannot log in)
-
-## 🎨 UI/UX Features
-
-- ✅ Beautiful TailwindCSS styling with a modern color palette
-- ✅ Fully responsive design (mobile, tablet, desktop)
-- ✅ Empty states for tables with no data
-- ✅ Loading skeletons for async operations
-- ✅ Error messages with proper visual feedback
-- ✅ Icons from Lucide React (24+ icon set)
-- ✅ Smooth animations and transitions
-- ✅ Accessible form components with proper labels
-- ✅ Dashboard with multiple stat cards and visualizations
-
-## 📊 Dashboard Features
-
-### Stats Cards
-- Total Users with trend
-- Active Users with trend
-- Admin Count
-- New Users This Month
-
-### Charts
-- 7-Day User Signup Area Chart (Recharts)
-- Mock data for demo (wire to real API as needed)
-
-### User Management Table
-- Search by name or email
-- Filter by role (Admin/User)
-- Role badges with color coding
-- Status indicators (Active/Inactive)
-- Pagination (10 per page)
-- Created date formatting
-
-## 🔄 Data Flow
-
-### Login Flow
-```
-1. User enters credentials → 2. Frontend calls POST /auth/login
-3. Backend verifies password → 4. JWT token generated
-5. NextAuth stores token in session → 6. Dashboard accessible
-```
-
-### API Request Flow
-```
-1. Frontend has NextAuth session with token
-2. Axios interceptor adds "Authorization: Bearer token"
-3. Backend validates JWT, extracts user
-4. Route handler executes with authenticated user
-5. Response returned with proper status codes
-```
-
-## 🚨 Error Handling
-
-### Backend
-- 400 Bad Request: Invalid input or duplicate email
-- 401 Unauthorized: Invalid credentials or missing token
-- 403 Forbidden: Insufficient permissions or inactive user
-- 404 Not Found: Resource doesn't exist
-- 500 Internal Server Error: Server exceptions (logged)
-
-### Frontend
-- Form validation with Zod schemas
-- API error display in toast/alert components
-- Loading states prevent duplicate submissions
-- 401 responses trigger automatic logout
-- Network errors show user-friendly messages
-
-## 🧪 Testing the Application
-
-### Demo Credentials
-```
-Email: admin@example.com
-Password: password123
-```
-
-### Test User Registration
-1. Go to http://localhost:3000/register
-2. Create new account with unique email
-3. Login with new credentials
-4. Access /dashboard (will see user view)
-
-### Test Admin Only Features
-1. Login as admin (admin@example.com)
-2. Navigate to Users page
-3. View, search, filter all users
-4. Regular users won't see this menu item
-
-## 📦 Deployment Checklist
-
-Before production deployment:
-
-- [ ] Change `SECRET_KEY` in backend .env (use `openssl rand -hex 32`)
-- [ ] Change `NEXTAUTH_SECRET` in frontend .env
-- [ ] Update `NEXTAUTH_URL` to production domain
-- [ ] Update `NEXT_PUBLIC_API_URL` to production backend URL
-- [ ] Set `DATABASE_URL` to production PostgreSQL instance
-- [ ] Enable HTTPS for all connections
-- [ ] Configure CORS `allow_origins` for production domain
-- [ ] Run database migrations on production
-- [ ] Set up proper logging and monitoring
-- [ ] Create admin user via secure process
-- [ ] Test all authentication flows
-- [ ] Review environment variables aren't logged
-
-## 🛠️ Development Commands
-
-### Backend
 ```bash
-# Run migrations
-alembic upgrade head
-
-# Create new migration
-alembic revision --autogenerate -m "description"
-
-# Start dev server
-uvicorn app.main:app --reload
-
-# Install new package
-pip install package-name
-pip freeze > requirements.txt
+cd frontend
+npx playwright install chromium   # first time only
+NEXT_PUBLIC_DEMO_MODE=true npm run build
+npm start -- -p 3001              # leave running, then in a second terminal:
+npm run media
 ```
 
-### Frontend
-```bash
-# Build for production
-npm run build
+## בעברית
 
-# Start production server
-npm start
+**תקציב משפחתי** היא אפליקציה לניהול תקציב הבית בעברית: לשונית לכל חודש עם הכנסות, הוצאות קבועות ומשתנות ויתרות עו"ש, וטבלאות שנתיות של יתרות, חיסכון והוצאות קבועות. בעמוד **ניתוח תוצאות** מעלים קובץ Excel, והוא מנותח בדפדפן בלבד, בלי שום נתון שנשלח לשרת. הניתוח כולל תמונת מצב, מגמות, חודשים והוצאות חריגים, התפלגות לפי קטגוריות, יציבות ההכנסה, תקציב מול ביצוע, קרן חירום, תחזית לסוף השנה והתראות.
 
-# Lint code
-npm run lint
-
-# Install new package
-npm install package-name
-```
-
-## 📝 Environment Variables Reference
-
-### Backend (.env)
-```
-DATABASE_URL=postgresql+asyncpg://user:password@host:5432/dbname
-SECRET_KEY=your-super-secret-key
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=10080
-```
-
-### Frontend (.env.local)
-```
-NEXTAUTH_SECRET=your-nextauth-secret
-NEXTAUTH_URL=http://localhost:3000
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-## 🐛 Troubleshooting
-
-### Docker Issues
-```bash
-# Rebuild containers
-docker compose down
-docker compose up --build
-
-# View logs
-docker compose logs -f backend
-docker compose logs -f frontend
-
-# Access backend shell
-docker compose exec backend bash
-```
-
-### Database Issues
-```bash
-# Reset database
-docker compose down -v
-docker compose up
-
-# Connect to database
-docker compose exec postgres psql -U postgres -d appdb
-```
-
-### Frontend Won't Connect to Backend
-- Check if backend is running: http://localhost:8000/health
-- Verify CORS configuration in backend main.py
-- Check NEXT_PUBLIC_API_URL in .env.local
-- Clear browser cache and cookies
-
-## 📚 Tech Stack Details
-
-| Layer | Technology | Version |
-|---|---|---|
-| Backend | FastAPI | 0.111.0 |
-| Async | SQLAlchemy + asyncpg | 2.0.30 |
-| Database | PostgreSQL | 16 |
-| Migrations | Alembic | 1.13.1 |
-| Auth | python-jose + passlib | latest |
-| Frontend | Next.js | 14.2.3 |
-| React | React | 18+ |
-| Styling | TailwindCSS | 3.4 |
-| Auth | NextAuth.js | 5.0.0-beta.19 |
-| HTTP Client | Axios | 1.7.2 |
-| Table | TanStack Table | 8.17.3 |
-| Charts | Recharts | 2.12.7 |
-| UI Components | shadcn/ui + Lucide | latest |
-
-## 🤝 Contributing
-
-1. Follow TypeScript strict mode guidelines
-2. Ensure all components are SSR/CSR compatible
-3. Add proper error handling
-4. Include loading states
-5. Test with empty data states
-6. Never commit secrets or .env files
-
-## 📄 License
-
-This project is provided as-is for educational and commercial use.
-
-## 🎓 Learning Resources
-
-- [FastAPI Docs](https://fastapi.tiangolo.com/)
-- [Next.js App Router](https://nextjs.org/docs/app)
-- [NextAuth.js](https://next-auth.js.org/)
-- [SQLAlchemy Async](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html)
-- [TailwindCSS](https://tailwindcss.com/)
-- [Recharts](https://recharts.org/)
-
----
-
-**Built with ❤️ for production-ready full-stack development**
+ב[גרסת הדמו](https://YOUR-DEMO-URL) הנתונים פיקטיביים. אפשר לערוך הכול, ושום שינוי לא נשמר.

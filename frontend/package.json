@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "media": "node scripts/capture-media.mjs",
+    "dev:demo": "next dev -p 3001"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.4.2",
@@ -42,7 +44,10 @@
     "autoprefixer": "^10",
     "eslint": "^8",
     "eslint-config-next": "^14.2.35",
+    "gifenc": "^1.0.3",
     "jsdom": "^29.1.1",
+    "playwright": "^1.49.1",
+    "pngjs": "^7.0.0",
     "postcss": "^8",
     "vitest": "^4.1.10"
   }

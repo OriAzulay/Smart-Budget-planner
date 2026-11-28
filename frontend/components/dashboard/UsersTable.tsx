@@ -61,7 +61,7 @@ export function UsersTable() {
     return (
       <Card>
         <CardContent className="pt-6">
-          <p className="text-foreground/80">Admin access required</p>
+          <p className="text-foreground/80">נדרשת הרשאת מנהל</p>
         </CardContent>
       </Card>
     )
@@ -70,13 +70,13 @@ export function UsersTable() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-foreground">Users</CardTitle>
+        <CardTitle className="text-foreground">משתמשים</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
           <div className="flex gap-4 flex-col md:flex-row">
             <Input
-              placeholder="Search by name or email..."
+              placeholder="חיפוש לפי שם או אימייל..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="flex-1"
@@ -86,9 +86,9 @@ export function UsersTable() {
               onChange={(e) => setRoleFilter(e.target.value as any)}
               className="px-3 py-2 border border-input bg-surface rounded-md text-sm"
             >
-              <option value="all">All Roles</option>
-              <option value="admin">Admin</option>
-              <option value="user">User</option>
+              <option value="all">כל התפקידים</option>
+              <option value="admin">מנהל</option>
+              <option value="user">משתמש</option>
             </select>
           </div>
 
@@ -102,17 +102,17 @@ export function UsersTable() {
               ))}
             </div>
           ) : filteredUsers.length === 0 ? (
-            <p className="text-center text-muted-foreground py-4">No users found</p>
+            <p className="text-center text-muted-foreground py-4">לא נמצאו משתמשים</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
+                    <TableHead>שם</TableHead>
+                    <TableHead>אימייל</TableHead>
+                    <TableHead>תפקיד</TableHead>
+                    <TableHead>סטטוס</TableHead>
+                    <TableHead>נוצר</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -121,25 +121,25 @@ export function UsersTable() {
                       <TableCell className="font-medium">
                         {user.name}
                       </TableCell>
-                      <TableCell>{user.email}</TableCell>
+                      <TableCell dir="ltr" className="text-right">{user.email}</TableCell>
                       <TableCell>
                         <Badge
                           variant={
                             user.role === "admin" ? "default" : "secondary"
                           }
                         >
-                          {user.role}
+                          {user.role === "admin" ? "מנהל" : "משתמש"}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant={user.is_active ? "default" : "destructive"}
                         >
-                          {user.is_active ? "Active" : "Inactive"}
+                          {user.is_active ? "פעיל" : "לא פעיל"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {new Date(user.created_at).toLocaleDateString()}
+                        {new Date(user.created_at).toLocaleDateString("he-IL")}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -149,7 +149,7 @@ export function UsersTable() {
           )}
 
           <div className="text-sm text-muted-foreground pt-4">
-            Showing {filteredUsers.length} of {users.length} users
+            מוצגים {filteredUsers.length} מתוך {users.length} משתמשים
           </div>
         </div>
       </CardContent>

@@ -50,6 +50,26 @@
         "NEXT_PUBLIC_SKIP_LOGIN": "false",
         "NEXT_PUBLIC_API_URL": "http://localhost:9"
       }
+    },
+    {
+      "name": "frontend-demo-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start",
+        "--",
+        "-p",
+        "3001"
+      ],
+      "port": 3001,
+      "cwd": "./frontend",
+      "env": {
+        "NEXTAUTH_URL": "http://localhost:3001",
+        "NEXTAUTH_SECRET": "dev-secret-key",
+        "NEXT_PUBLIC_DEMO_MODE": "true",
+        "NEXT_PUBLIC_SKIP_LOGIN": "false",
+        "NEXT_PUBLIC_API_URL": "http://localhost:9"
+      }
     }
   ]
 }
