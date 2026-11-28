@@ -86,7 +86,7 @@ flowchart LR
 ```bash
 cd frontend
 npm install
-NEXT_PUBLIC_DEMO_MODE=true AUTH_SECRET=dev-secret npm run dev:demo
+NEXT_PUBLIC_DEMO_MODE=true npm run dev:demo
 ```
 
 Open http://localhost:3001. You're signed in automatically.
@@ -122,7 +122,7 @@ Open http://localhost:3000. API docs are at http://localhost:8000/docs. On Windo
 The demo is a standard Next.js app, so it runs on Vercel's free tier:
 
 1. Import the repository in Vercel and set **Root Directory** to `frontend`.
-2. Add environment variables: `NEXT_PUBLIC_DEMO_MODE=true` and `AUTH_SECRET=<a long random string>`.
+2. Add the environment variable `NEXT_PUBLIC_DEMO_MODE=true`. `AUTH_SECRET` is optional in demo mode, since the session holds only the fictional demo user.
 3. Deploy, then put the URL in the link at the top of this README.
 
 ## Tests

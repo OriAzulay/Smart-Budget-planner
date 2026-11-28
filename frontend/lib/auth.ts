@@ -61,7 +61,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET,
+  // The demo session only ever holds the fictional demo user and there is no backend behind it,
+  // so a fixed fallback secret is safe there and keeps the deployment down to one variable.
+  secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET ?? (DEMO_MODE ? "smart-budget-public-demo" : undefined),
   trustHost: true,
   pages: {
     signIn: "/login",
