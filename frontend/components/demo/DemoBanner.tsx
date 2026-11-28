@@ -16,7 +16,7 @@ export function DemoBanner() {
         גרסת דמו
       </span>
       <span className="text-muted-foreground">
-        הנתונים פיקטיביים. אפשר לערוך הכול, ושום שינוי לא נשמר.
+        הזינו נתונים משלכם. שום דבר לא נשמר, ורענון מאפס הכול.
       </span>
       {/* The demo store lives in memory, so a reload is a full reset. */}
       <button

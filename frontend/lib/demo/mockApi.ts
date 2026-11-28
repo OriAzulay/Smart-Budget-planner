@@ -2,10 +2,10 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios"
 import { HEBREW_MONTHS } from "@/lib/analysis/months"
 import { Grid, GridCell, GridRow, LineItemCategory, MonthLineItem, User } from "@/types"
 import { DEMO_USER } from "./config"
-import { demoMonthName, demoMonths, monthTotals } from "./seed"
+import { demoMonthName, demoMonths } from "./seed"
 
 // Answers the app's API calls in the browser, with the same shapes the FastAPI backend
-// returns. State lives in this module only, so a page refresh restores the demo data.
+// returns. State lives in this module only, so a page refresh empties it again.
 
 interface StoredMonth {
   id: string
@@ -25,6 +25,7 @@ interface Store {
 }
 
 const DEMO_TAB_YEAR = 2026
+const EMPTY_INCOME_ROWS = ["משכורת א'", "משכורת ב'"]
 const CREATED_AT = "2025-01-01T09:00:00Z"
 
 let store: Store | null = null
@@ -38,23 +39,29 @@ function seedStore(): Store {
   const s: Store = { months: [], grids: [], users: [], nextId: 0 }
   const all = demoMonths()
   const year = all.filter((m) => m.year === DEMO_TAB_YEAR)
-  const lastOfPrevYear = all.filter((m) => m.year === DEMO_TAB_YEAR - 1).pop()
 
-  // Month tabs, as the import skill creates them: income, then fixed, then variable.
+  // The demo starts empty so visitors enter their own numbers. Month tabs keep the row
+  // names of the sample family (fixed rows they pay most months, the first five variable
+  // rows) with every amount at zero. The analysis page's sample workbook keeps its numbers.
+  const share = (names: string[]) => names.filter((n) => year.filter((m) => m.expenses.some((e) => e.source === n)).length >= year.length / 2)
+  const sources = (section: "fixed" | "variable") =>
+    Array.from(new Set(year.flatMap((m) => m.expenses.filter((e) => e.section === section).map((e) => e.source))))
+  const fixedRows = share(sources("fixed"))
+  const variableRows = sources("variable").slice(0, 5)
+
   s.months = year.map((m, i) => {
-    const id = newId(s, "month")
     const items: MonthLineItem[] = []
-    const add = (category: LineItemCategory, source: string, amount: number, notes?: string) =>
-      items.push({ id: newId(s, "item"), category, source, amount, notes: notes ?? null, order_index: items.length })
-    m.income.forEach((x) => add("income", x.source, x.amount, x.notes))
-    m.expenses.filter((e) => e.section === "fixed").forEach((e) => add("fixed_expense", e.source, e.amount, e.notes))
-    m.expenses.filter((e) => e.section === "variable").forEach((e) => add("variable_expense", e.source, e.amount, e.notes))
+    const add = (category: LineItemCategory, source: string) =>
+      items.push({ id: newId(s, "item"), category, source, amount: 0, notes: null, order_index: items.length })
+    EMPTY_INCOME_ROWS.forEach((source) => add("income", source))
+    fixedRows.forEach((source) => add("fixed_expense", source))
+    variableRows.forEach((source) => add("variable_expense", source))
     return {
-      id,
+      id: newId(s, "month"),
       name: demoMonthName(m),
       order_index: i + 1,
-      starting_balance: m.opening,
-      ending_balance: m.closing,
+      starting_balance: 0,
+      ending_balance: 0,
       notes: null,
       line_items: items,
     }
@@ -80,45 +87,22 @@ function seedStore(): Store {
     return g
   }
 
-  // Rows that start with the previous December, then January to December.
-  const withOpening = [lastOfPrevYear, ...HEBREW_MONTHS.map((_, i) => year[i])]
-
   s.grids.push(
     grid(
       "monthly_balances",
       "יתרות חודשיות",
       ['עו"ש התחלתי (תחילת חודש)', 'עו"ש (סוף חודש)', "פיקדון", "השקעות"],
       ["דצמבר", ...HEBREW_MONTHS],
-      (r, c) => {
-        const m = withOpening[r]
-        if (!m) return null
-        return [m.opening, m.closing, m.deposit, m.investments[0] + m.investments[1]][c]
-      }
+      () => null
     )
   )
   s.grids.push(
-    grid("monthly_summary", "סיכום חודשי", ["חסכון חודשי", "הוצאות", "הכנסות"], HEBREW_MONTHS, (r, c) => {
-      const m = year[r]
-      if (!m) return null
-      const t = monthTotals(m)
-      return [t.income - t.expenses, t.expenses, t.income][c]
-    })
+    grid("monthly_summary", "סיכום חודשי", ["חסכון חודשי", "הוצאות", "הכנסות"], HEBREW_MONTHS, () => null)
   )
 
-  const houseRows: [string, string][] = [
-    ['שכ"ד', "שכר דירה / משכנתא"],
-    ["ועד", "ועד בית"],
-    ["חשמל", "חשמל"],
-    ["ארנונה", "ארנונה"],
-    ["גז", "גז"],
-    ["מים", "מים"],
-    ["אינטרנט", "אינטרנט"],
-  ]
+  const houseRows = ['שכ"ד', "ועד", "חשמל", "ארנונה", "גז", "מים", "אינטרנט"]
   s.grids.push(
-    grid("fixed_expenses", "הוצאות קבועות", ["דצמבר", ...HEBREW_MONTHS], houseRows.map(([label]) => label), (r, c) => {
-      const m = withOpening[c]
-      return m?.expenses.find((e) => e.source === houseRows[r][1])?.amount ?? null
-    })
+    grid("fixed_expenses", "הוצאות קבועות", ["דצמבר", ...HEBREW_MONTHS], houseRows, () => null)
   )
 
   s.users = [
@@ -135,7 +119,7 @@ function getStore() {
   return store
 }
 
-/** Back to the original demo data. */
+/** Back to the empty starting point. */
 export function resetDemoStore() {
   store = null
 }

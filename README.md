@@ -4,14 +4,13 @@
 
 **A Hebrew, right-to-left family budget app: monthly income and expenses, yearly balances, and an in-browser analysis of any budget spreadsheet.**
 
-<!-- Replace YOUR-DEMO-URL with the Vercel address once the demo is deployed. -->
-[**▶ Try the live demo**](https://YOUR-DEMO-URL) · [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Run locally](#run-locally)
+[**▶ Try the live demo**](https://budgy-planner-demo.vercel.app) · [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Run locally](#run-locally)
 
 ![A tour of the demo: the dashboard, a month tab, and the results analysis](docs/media/tour.gif)
 
 </div>
 
-> **About the demo:** it runs entirely in your browser with a fictional family's data. You can edit anything, nothing is saved, and a refresh starts over.
+> **About the demo:** it runs entirely in your browser and starts empty, so you can enter your own numbers. Nothing is saved, and a refresh starts over. On the analysis page, *"נסו עם נתוני דוגמה"* loads two years of a fictional family's budget.
 
 ## Features
 
@@ -67,7 +66,7 @@ flowchart LR
 ```
 
 - **Normal mode:** the Next.js frontend talks to a FastAPI backend over a JWT-authenticated REST API (routers → services → schemas/models).
-- **Demo mode** (`NEXT_PUBLIC_DEMO_MODE=true`): an axios adapter answers every API call in the browser from seeded fictional data, with the same response shapes as the backend. Sign-in is automatic and no server is needed, so the demo deploys as a plain Next.js app.
+- **Demo mode** (`NEXT_PUBLIC_DEMO_MODE=true`): an axios adapter answers every API call in the browser from an in-memory store that starts empty, with the same response shapes as the backend. Sign-in is automatic and no server is needed, so the demo deploys as a plain Next.js app.
 - **Analysis:** `lib/analysis/parseWorkbook.ts` finds tables in the workbook by their header text rather than fixed cell positions, and reads the user's own category mapping from the formulas in each month sheet. `lib/analysis/analyze.ts` turns that into the numbers above.
 
 ### Tech stack
@@ -123,7 +122,7 @@ The demo is a standard Next.js app, so it runs on Vercel's free tier:
 
 1. Import the repository in Vercel and set **Root Directory** to `frontend`.
 2. Add the environment variable `NEXT_PUBLIC_DEMO_MODE=true`. `AUTH_SECRET` is optional in demo mode, since the session holds only the fictional demo user.
-3. Deploy, then put the URL in the link at the top of this README.
+3. Set the production branch to `demo-mode` (Settings → Environments → Production) and deploy.
 
 ## Tests
 
@@ -148,4 +147,4 @@ npm run media
 
 **תקציב משפחתי** היא אפליקציה לניהול תקציב הבית בעברית: לשונית לכל חודש עם הכנסות, הוצאות קבועות ומשתנות ויתרות עו"ש, וטבלאות שנתיות של יתרות, חיסכון והוצאות קבועות. בעמוד **ניתוח תוצאות** מעלים קובץ Excel, והוא מנותח בדפדפן בלבד, בלי שום נתון שנשלח לשרת. הניתוח כולל תמונת מצב, מגמות, חודשים והוצאות חריגים, התפלגות לפי קטגוריות, יציבות ההכנסה, תקציב מול ביצוע, קרן חירום, תחזית לסוף השנה והתראות.
 
-ב[גרסת הדמו](https://YOUR-DEMO-URL) הנתונים פיקטיביים. אפשר לערוך הכול, ושום שינוי לא נשמר.
+ב[גרסת הדמו](https://budgy-planner-demo.vercel.app) מתחילים מטבלאות ריקות ומזינים נתונים משלכם. שום שינוי לא נשמר, ובעמוד הניתוח אפשר לטעון נתוני דוגמה של משפחה פיקטיבית.

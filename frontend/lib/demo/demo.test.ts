@@ -18,15 +18,30 @@ describe("demo API", () => {
     ])
   })
 
-  it("returns month totals that match the seed", () => {
+  it("starts every month empty, with generic income rows and five variable rows", () => {
     const [, months] = handleDemoRequest("get", "/months") as [number, { id: string }[]]
-    const [, month] = handleDemoRequest("get", `/months/${months[0].id}`) as [number, any]
-    const seed = monthTotals(demoMonths().find((m) => m.year === 2026 && m.month === 1)!)
+    for (const { id } of months) {
+      const [, month] = handleDemoRequest("get", `/months/${id}`) as [number, any]
+      const rows = (category: string) =>
+        month.line_items.filter((i: { category: string }) => i.category === category).map((i: { source: string }) => i.source)
 
-    expect(month.total_income).toBeCloseTo(seed.income)
-    expect(month.total_fixed_expenses).toBeCloseTo(seed.fixed)
-    expect(month.total_variable_expenses).toBeCloseTo(seed.variable)
-    expect(month.balance).toBeCloseTo(seed.income - seed.expenses)
+      expect(month.total_income).toBe(0)
+      expect(month.total_expenses).toBe(0)
+      expect(month.starting_balance).toBe(0)
+      expect(month.ending_balance).toBe(0)
+      expect(rows("income")).toEqual(["משכורת א'", "משכורת ב'"])
+      expect(rows("fixed_expense")).toContain("שכר דירה / משכנתא")
+      expect(rows("fixed_expense")).not.toContain("ביטוח דירה שנתי")
+      expect(rows("variable_expense")).toEqual(["קניות סופר", "מסעדות", "בילויים", "דלק", "תחבורה ציבורית"])
+    }
+  })
+
+  it("starts the dashboard tables with labels but no values", () => {
+    for (const key of ["monthly_balances", "monthly_summary", "fixed_expenses"]) {
+      const [, grid] = handleDemoRequest("get", `/grids/${key}`) as [number, any]
+      expect(grid.rows.length).toBeGreaterThan(0)
+      expect(grid.rows.every((r: { cells: unknown[] }) => r.cells.length === 0)).toBe(true)
+    }
   })
 
   it("keeps edits in memory until reset", () => {

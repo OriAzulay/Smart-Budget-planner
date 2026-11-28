@@ -82,7 +82,7 @@ export default function MonthPage() {
           <label className="block text-sm font-semibold text-foreground/80 mb-1">עו"ש התחלתי (תחילת חודש)</label>
           <input
             type="number"
-            defaultValue={month.starting_balance}
+            defaultValue={month.starting_balance || ""}
             onBlur={(e) => handleBalanceBlur("starting_balance", e.target.value)}
             className="w-full border border-input bg-surface rounded-lg p-2 text-sm text-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring"
           />
@@ -91,7 +91,7 @@ export default function MonthPage() {
           <label className="block text-sm font-semibold text-foreground/80 mb-1">עו"ש (סוף חודש)</label>
           <input
             type="number"
-            defaultValue={month.ending_balance}
+            defaultValue={month.ending_balance || ""}
             onBlur={(e) => handleBalanceBlur("ending_balance", e.target.value)}
             className="w-full border border-input bg-surface rounded-lg p-2 text-sm text-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring"
           />

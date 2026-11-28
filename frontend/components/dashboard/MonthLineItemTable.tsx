@@ -96,7 +96,7 @@ export function MonthLineItemTable({ monthId, category, title, items, onChange }
                 <TableCell className="text-center p-1">
                   <input
                     type="number"
-                    defaultValue={item.amount}
+                    defaultValue={item.amount || ""}
                     onBlur={(e) => handleAmountChange(item.id, e.target.value)}
                     className={`w-32 text-center border rounded px-1 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring ${
                       isDirty ? "border-warning bg-warning/10" : "border-input"
