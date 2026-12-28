@@ -106,8 +106,9 @@ python -m venv venv
 venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
 copy .env.example .env           # macOS/Linux: cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # put this in .env as SECRET_KEY
 alembic upgrade head
-python create_admin.py           # creates admin@admin.com / admin123
+python create_admin.py           # creates admin@admin.com and asks for a password
 uvicorn app.main:app --reload --port 8000
 ```
 

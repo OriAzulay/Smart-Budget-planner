@@ -79,7 +79,7 @@ Requests go through **routers → services → models**, with Pydantic schemas a
 
 | Router | Endpoints | Notes |
 |---|---|---|
-| `auth` | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Login returns a JWT signed with `SECRET_KEY` |
+| `auth` | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Register is admin only. Login returns a JWT signed with `SECRET_KEY`; the server refuses to start with an example or short secret. |
 | `users` | list, get, update, delete | Admin only |
 | `stats` | `GET /stats/overview` | User counts |
 | `grids` | get a grid by key, add or delete rows and columns, upsert a cell | Three grids are seeded on startup: `monthly_balances`, `monthly_summary`, `fixed_expenses` |
@@ -90,7 +90,7 @@ Line items have a category of `income`, `fixed_expense` or `variable_expense`.
 ## Frontend
 
 - **Pages** are client components that load data through `lib/api.ts`. The `(dashboard)` layout adds the sidebar, the top bar and, in demo mode, the demo banner.
-- **Auth:** `middleware.ts` sends signed-out visitors from `/dashboard` and `/analysis` to `/login`. With `NEXT_PUBLIC_SKIP_LOGIN=true` (development) or demo mode, the login page signs in automatically.
+- **Auth:** `middleware.ts` sends signed-out visitors from `/dashboard` and `/analysis` to `/login`. In demo mode the login page signs in automatically.
 - **Theme:** light and dark palettes are CSS variables in `app/globals.css`, exposed as Tailwind tokens (`bg-surface`, `text-income`, ...). Recharts needs plain colors, so the chart components mirror the tokens.
 - **RTL:** the whole UI is `dir="rtl"`. Charts render in an LTR container so time runs left to right, and money values are wrapped in bidi isolates (`components/analysis/format.ts`).
 

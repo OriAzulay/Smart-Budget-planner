@@ -6,6 +6,19 @@ import bcrypt
 from app.config import settings
 
 
+MIN_PASSWORD_LENGTH = 12
+MAX_PASSWORD_BYTES = 72  # bcrypt can't use more than this
+
+
+def validate_password(password: str) -> str:
+    """Return the password if it may be set for a user, otherwise raise ValueError."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Password must have at least {MIN_PASSWORD_LENGTH} characters")
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password is too long")
+    return password
+
+
 def hash_password(password: str) -> str:
     """Hash a password using bcrypt."""
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')

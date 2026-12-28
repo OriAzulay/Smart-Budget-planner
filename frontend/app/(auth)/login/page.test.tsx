@@ -11,7 +11,7 @@ vi.mock("next-auth/react", () => ({ signIn }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
 
 describe("LoginPage", () => {
-  const originalSkipLogin = process.env.NEXT_PUBLIC_SKIP_LOGIN
+  const originalDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE
 
   beforeEach(() => {
     vi.resetModules()
@@ -19,11 +19,11 @@ describe("LoginPage", () => {
   })
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_SKIP_LOGIN = originalSkipLogin
+    process.env.NEXT_PUBLIC_DEMO_MODE = originalDemoMode
   })
 
   it("logs in with the entered credentials and redirects to the dashboard", async () => {
-    process.env.NEXT_PUBLIC_SKIP_LOGIN = "false"
+    process.env.NEXT_PUBLIC_DEMO_MODE = "false"
     signIn.mockResolvedValue({ ok: true })
     const { default: LoginPage } = await import("./page")
     const user = userEvent.setup()
@@ -44,7 +44,7 @@ describe("LoginPage", () => {
   })
 
   it("shows an error message when credentials are rejected", async () => {
-    process.env.NEXT_PUBLIC_SKIP_LOGIN = "false"
+    process.env.NEXT_PUBLIC_DEMO_MODE = "false"
     signIn.mockResolvedValue({ error: "Invalid email or password" })
     const { default: LoginPage } = await import("./page")
     const user = userEvent.setup()
@@ -58,18 +58,18 @@ describe("LoginPage", () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it("auto-signs-in once and redirects when the dev skip-login toggle is on", async () => {
-    process.env.NEXT_PUBLIC_SKIP_LOGIN = "true"
+  it("auto-signs-in once and redirects in demo mode", async () => {
+    process.env.NEXT_PUBLIC_DEMO_MODE = "true"
     signIn.mockResolvedValue({ ok: true })
     const { default: LoginPage } = await import("./page")
 
     render(<LoginPage />)
-    expect(screen.getByText(/מתחבר אוטומטית/)).toBeInTheDocument()
+    expect(screen.getByText(/נכנסים לגרסת הדמו/)).toBeInTheDocument()
 
     await waitFor(() =>
       expect(signIn).toHaveBeenCalledWith("credentials", {
-        email: "admin@admin.com",
-        password: "admin123",
+        email: "demo@smart-budget.example",
+        password: "demo",
         redirectTo: "/dashboard",
       })
     )

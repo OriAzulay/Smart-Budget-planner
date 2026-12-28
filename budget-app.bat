@@ -14,7 +14,7 @@ echo.
 
 start "Backend (port 8000)" cmd /k "cd /d %~dp0backend && call venv\Scripts\activate.bat && uvicorn app.main:app --reload --port 8000"
 
-start "Frontend (port 3000)" cmd /k "cd /d %~dp0frontend && set NEXT_PUBLIC_SKIP_LOGIN=false&& npm run dev"
+start "Frontend (port 3000)" cmd /k "cd /d %~dp0frontend && npm run dev"
 
 echo Waiting for the site to come up (the first load can take ~30 seconds)...
 set /a tries=0

@@ -211,7 +211,20 @@ type Handler = (params: string[], body: any) => unknown
 
 const routes: [string, RegExp, Handler][] = [
   ["post", /^\/auth\/login$/, () => ({ access_token: "demo-token", token_type: "bearer" })],
-  ["post", /^\/auth\/register$/, (_, body) => ({ ...DEMO_USER, name: body?.name ?? DEMO_USER.name, email: body?.email ?? DEMO_USER.email })],
+  ["post", /^\/auth\/register$/, (_, body) => {
+    const s = getStore()
+    if (s.users.some((u) => u.email === body.email)) throw new HttpError(400, "Email already registered")
+    const user: User = {
+      id: newId(s, "user"),
+      name: body.name,
+      email: body.email,
+      role: "user",
+      is_active: true,
+      created_at: new Date().toISOString(),
+    }
+    s.users.push(user)
+    return user
+  }],
   ["get", /^\/auth\/me$/, () => DEMO_USER],
 
   ["get", /^\/users$/, () => getStore().users],

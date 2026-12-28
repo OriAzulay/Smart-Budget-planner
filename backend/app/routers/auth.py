@@ -14,14 +14,18 @@ from app.services.auth_service import (
     hash_password,
     verify_password,
 )
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=UserRead)
-async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
-    """Register a new user."""
+async def register(
+    user_data: UserCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Create a new user (admin only)."""
     # Check if user already exists
     result = await db.execute(select(User).where(User.email == user_data.email))
     existing_user = result.scalar_one_or_none()

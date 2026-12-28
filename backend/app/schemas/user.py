@@ -1,9 +1,10 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 
 from app.models.user import UserRole
+from app.services.auth_service import validate_password
 
 
 class UserCreate(BaseModel):
@@ -12,6 +13,11 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str) -> str:
+        return validate_password(v)
 
 
 class UserUpdate(BaseModel):

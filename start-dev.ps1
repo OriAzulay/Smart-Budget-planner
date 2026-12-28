@@ -18,4 +18,4 @@ Write-Host "Backend: http://localhost:8000" -ForegroundColor Yellow
 Write-Host "Frontend: http://localhost:3000" -ForegroundColor Yellow
 Write-Host "API Docs: http://localhost:8000/docs" -ForegroundColor Yellow
 Write-Host ""
-Write-Host "Login: admin@admin.com / admin123" -ForegroundColor Magenta
+Write-Host "Login: admin@admin.com (set the password with backend\create_admin.py)" -ForegroundColor Magenta

@@ -5,10 +5,11 @@ from tests.conftest import auth_headers
 pytestmark = pytest.mark.asyncio
 
 
-async def test_register_creates_user(client):
+async def test_register_creates_user(client, admin_user):
     resp = await client.post(
         "/auth/register",
-        json={"name": "New User", "email": "new@example.com", "password": "password123"},
+        json={"name": "New User", "email": "new@example.com", "password": "a-long-password"},
+        headers=auth_headers(admin_user),
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -17,10 +18,11 @@ async def test_register_creates_user(client):
     assert "hashed_password" not in body
 
 
-async def test_register_rejects_duplicate_email(client, regular_user):
+async def test_register_rejects_duplicate_email(client, admin_user, regular_user):
     resp = await client.post(
         "/auth/register",
-        json={"name": "Dupe", "email": regular_user.email, "password": "password123"},
+        json={"name": "Dupe", "email": regular_user.email, "password": "a-long-password"},
+        headers=auth_headers(admin_user),
     )
     assert resp.status_code == 400
 

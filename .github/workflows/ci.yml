@@ -31,7 +31,7 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: sqlite+aiosqlite:///./ci.db
-      SECRET_KEY: ci-only-secret
+      SECRET_KEY: ci-only-secret-for-an-in-memory-database
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
