@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import AsyncSessionLocal
 from app.models.user import User, UserRole
 from app.services.auth_service import hash_password, validate_password
+from app.services.household_service import get_or_create_first_household
 
 DEFAULT_EMAIL = "admin@admin.com"
 
@@ -34,8 +35,10 @@ async def set_admin_password(session: AsyncSession, email: str, password: str) -
 
     created = user is None
     if created:
+        household = await get_or_create_first_household(session)
         session.add(
             User(
+                household_id=household.id,
                 email=email,
                 name="Admin User",
                 hashed_password=hash_password(password),

@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,12 +21,16 @@ class Month(Base):
     """A single month budget tab."""
 
     __tablename__ = "months"
+    __table_args__ = (
+        UniqueConstraint("household_id", "order_index", name="uq_month_household_order"),
+    )
 
     id: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
+    household_id: Mapped[str] = mapped_column(ForeignKey("households.id"))
     name: Mapped[str] = mapped_column(String(100))
-    order_index: Mapped[int] = mapped_column(Integer, unique=True)
+    order_index: Mapped[int] = mapped_column(Integer)
     starting_balance: Mapped[float] = mapped_column(Float, default=0)
     ending_balance: Mapped[float] = mapped_column(Float, default=0)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

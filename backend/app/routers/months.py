@@ -4,9 +4,8 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_household_id
 from app.models.month import LineItemCategory, Month, MonthLineItem
-from app.models.user import User
 from app.schemas.month import (
     MonthCreate,
     MonthLineItemCreate,
@@ -49,11 +48,11 @@ def _to_month_read(month: Month) -> MonthRead:
     )
 
 
-async def _get_month_or_404(db: AsyncSession, month_id: str) -> Month:
+async def _get_month_or_404(db: AsyncSession, household_id: str, month_id: str) -> Month:
     result = await db.execute(
         select(Month)
         .options(selectinload(Month.line_items))
-        .where(Month.id == month_id)
+        .where(Month.id == month_id, Month.household_id == household_id)
     )
     month = result.scalar_one_or_none()
     if month is None:
@@ -61,12 +60,32 @@ async def _get_month_or_404(db: AsyncSession, month_id: str) -> Month:
     return month
 
 
+async def _get_line_item_or_404(
+    db: AsyncSession, household_id: str, month_id: str, item_id: str
+) -> MonthLineItem:
+    result = await db.execute(
+        select(MonthLineItem)
+        .join(Month)
+        .where(
+            MonthLineItem.id == item_id,
+            MonthLineItem.month_id == month_id,
+            Month.household_id == household_id,
+        )
+    )
+    item = result.scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line item not found")
+    return item
+
+
 @router.get("", response_model=list[MonthSummary])
 async def list_months(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    result = await db.execute(select(Month).order_by(Month.order_index))
+    result = await db.execute(
+        select(Month).where(Month.household_id == household_id).order_by(Month.order_index)
+    )
     return result.scalars().all()
 
 
@@ -74,10 +93,10 @@ async def list_months(
 async def add_month(
     payload: MonthCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    month = await create_month(db, payload.name)
-    month = await _get_month_or_404(db, month.id)
+    month = await create_month(db, household_id, payload.name)
+    month = await _get_month_or_404(db, household_id, month.id)
     return _to_month_read(month)
 
 
@@ -85,9 +104,9 @@ async def add_month(
 async def get_month(
     month_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    month = await _get_month_or_404(db, month_id)
+    month = await _get_month_or_404(db, household_id, month_id)
     return _to_month_read(month)
 
 
@@ -96,14 +115,14 @@ async def update_month(
     month_id: str,
     payload: MonthUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    month = await _get_month_or_404(db, month_id)
+    month = await _get_month_or_404(db, household_id, month_id)
     update_data = payload.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(month, field, value)
     await db.commit()
-    month = await _get_month_or_404(db, month_id)
+    month = await _get_month_or_404(db, household_id, month_id)
     return _to_month_read(month)
 
 
@@ -111,9 +130,9 @@ async def update_month(
 async def delete_month(
     month_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    month = await _get_month_or_404(db, month_id)
+    month = await _get_month_or_404(db, household_id, month_id)
     await db.delete(month)
     await db.commit()
     return None
@@ -124,9 +143,9 @@ async def add_line_item(
     month_id: str,
     payload: MonthLineItemCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    month = await _get_month_or_404(db, month_id)
+    month = await _get_month_or_404(db, household_id, month_id)
     max_order = max((i.order_index for i in month.line_items), default=-1)
     item = MonthLineItem(
         month_id=month.id,
@@ -148,16 +167,9 @@ async def update_line_item(
     item_id: str,
     payload: MonthLineItemUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    result = await db.execute(
-        select(MonthLineItem).where(
-            MonthLineItem.id == item_id, MonthLineItem.month_id == month_id
-        )
-    )
-    item = result.scalar_one_or_none()
-    if item is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line item not found")
+    item = await _get_line_item_or_404(db, household_id, month_id, item_id)
 
     update_data = payload.model_dump(exclude_unset=True)
     for field, value in update_data.items():
@@ -173,16 +185,9 @@ async def delete_line_item(
     month_id: str,
     item_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    result = await db.execute(
-        select(MonthLineItem).where(
-            MonthLineItem.id == item_id, MonthLineItem.month_id == month_id
-        )
-    )
-    item = result.scalar_one_or_none()
-    if item is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Line item not found")
+    item = await _get_line_item_or_404(db, household_id, month_id, item_id)
     await db.delete(item)
     await db.commit()
     return None

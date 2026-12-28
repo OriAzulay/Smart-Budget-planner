@@ -1,11 +1,11 @@
 """Import a RiseUp-style budget workbook (.xlsx) into the Smart Budget database.
 
-Overwrites ALL budget data in the app: every month tab (with its line items) and
+Overwrites ALL budget data of one household: every month tab (with its line items) and
 the cells of the three dashboard grids (monthly_balances, monthly_summary,
 fixed_expenses). Users and grid structure (row/column labels) are kept.
 
 Usage:
-    python import_excel.py <workbook.xlsx> [--dry-run] [--db PATH]
+    python import_excel.py <workbook.xlsx> [--dry-run] [--db PATH] [--household NAME]
 
 A timestamped backup of the database is written next to it before any write.
 """
@@ -215,17 +215,31 @@ def parse_house(ws):
 
 # ---------- writing ----------
 
-def write(db, data):
+def pick_household(db, name):
+    """Id of the household to overwrite. With several, it has to be named."""
+    try:
+        found = db.execute("select id, name from households order by created_at").fetchall()
+    except sqlite3.OperationalError:
+        raise ImportError_("the database has no households table; run 'alembic upgrade head' in backend/")
+    matches = [h for h in found if name is None or h[1] == name]
+    if len(matches) != 1:
+        names = ", ".join(h[1] for h in found) or "none"
+        raise ImportError_(f"choose one household with --household (existing: {names})")
+    return matches[0][0]
+
+
+def write(db, data, household):
     now = lambda: datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
     uid = lambda: str(uuid.uuid4())
     report = []
 
-    db.execute("delete from month_line_items")
-    db.execute("delete from months")
+    db.execute("delete from month_line_items where month_id in (select id from months where household_id=?)",
+               (household,))
+    db.execute("delete from months where household_id=?", (household,))
     for order, m in enumerate(data["months"], start=1):
         mid = uid()
-        db.execute("insert into months (id,name,order_index,starting_balance,ending_balance,notes,created_at) "
-                   "values (?,?,?,?,?,?,?)", (mid, m["name"], order, m["start"] or 0, m["end"] or 0, None, now()))
+        db.execute("insert into months (id,household_id,name,order_index,starting_balance,ending_balance,notes,created_at) "
+                   "values (?,?,?,?,?,?,?,?)", (mid, household, m["name"], order, m["start"] or 0, m["end"] or 0, None, now()))
         idx = 0
         for cat, key in (("INCOME", "income"), ("FIXED", "fixed"), ("VARIABLE", "variable")):
             for it in m[key]:
@@ -236,7 +250,7 @@ def write(db, data):
                 idx += 1
 
     def grid(key):
-        row = db.execute("select id from grids where key=?", (key,)).fetchone()
+        row = db.execute("select id from grids where key=? and household_id=?", (key, household)).fetchone()
         if not row:
             raise ImportError_(f"grid '{key}' does not exist in the database")
         gid = row[0]
@@ -301,6 +315,7 @@ def main():
     ap.add_argument("xlsx")
     ap.add_argument("--dry-run", action="store_true", help="parse and validate only, write nothing")
     ap.add_argument("--db", default=str(DEFAULT_DB))
+    ap.add_argument("--household", help="household name; needed only when the database has several")
     args = ap.parse_args()
 
     src = Path(args.xlsx)
@@ -348,7 +363,7 @@ def main():
     db = sqlite3.connect(db_path)
     try:
         with db:
-            report = write(db, data)
+            report = write(db, data, pick_household(db, args.household))
     except ImportError_ as e:
         sys.exit(f"IMPORT FAILED (database unchanged): {e}")
     finally:

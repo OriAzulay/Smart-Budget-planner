@@ -162,12 +162,12 @@ function seedStore(withSample = isDemoSampleOn()): Store {
 
   s.users = [
     DEMO_USER,
-    { id: "user-2", name: "דנה לוי", email: "dana@smart-budget.example", role: "user", is_active: true, created_at: "2025-01-03T10:12:00Z" },
-    { id: "user-3", name: "יואב לוי", email: "yoav@smart-budget.example", role: "user", is_active: true, created_at: "2025-01-03T10:20:00Z" },
-    { id: "user-4", name: "רועי מזרחי", email: "roi@smart-budget.example", role: "user", is_active: false, created_at: "2025-06-18T16:45:00Z" },
+    { id: "user-2", name: "דנה לוי", email: "dana@smart-budget.example", role: "user", is_active: true, created_at: "2025-01-03T10:12:00Z", household_name: DEMO_USER.household_name },
+    { id: "user-3", name: "יואב לוי", email: "yoav@smart-budget.example", role: "user", is_active: true, created_at: "2025-01-03T10:20:00Z", household_name: DEMO_USER.household_name },
+    { id: "user-4", name: "רועי מזרחי", email: "roi@smart-budget.example", role: "user", is_active: false, created_at: "2025-06-18T16:45:00Z", household_name: "משפחת מזרחי" },
   ]
   if (withSample) {
-    s.users.push({ id: "user-sample", name: SAMPLE_OWNER, email: "bar@smart-budget.example", role: "user", is_active: true, created_at: "2025-12-01T08:00:00Z" })
+    s.users.push({ id: "user-sample", name: SAMPLE_OWNER, email: "bar@smart-budget.example", role: "user", is_active: true, created_at: "2025-12-01T08:00:00Z", household_name: DEMO_USER.household_name })
   }
   return s
 }
@@ -221,6 +221,7 @@ const routes: [string, RegExp, Handler][] = [
       role: "user",
       is_active: true,
       created_at: new Date().toISOString(),
+      household_name: body.household_name ?? DEMO_USER.household_name,
     }
     s.users.push(user)
     return user

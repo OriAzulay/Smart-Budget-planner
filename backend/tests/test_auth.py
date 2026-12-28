@@ -54,12 +54,13 @@ async def test_login_rejects_unknown_email(client):
     assert resp.status_code == 401
 
 
-async def test_login_rejects_inactive_user(client, session_factory):
+async def test_login_rejects_inactive_user(client, session_factory, household):
     from app.models.user import User, UserRole
     from app.services.auth_service import hash_password
 
     async with session_factory() as session:
         user = User(
+            household_id=household.id,
             email="inactive@example.com",
             name="Inactive",
             hashed_password=hash_password("password123"),

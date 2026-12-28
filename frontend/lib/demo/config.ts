@@ -9,4 +9,5 @@ export const DEMO_USER = {
   role: "admin" as const,
   is_active: true,
   created_at: "2025-01-01T09:00:00Z",
+  household_name: "משפחת לוי",
 }

@@ -4,9 +4,8 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_household_id
 from app.models.grid import Grid, GridCell, GridColumn, GridRow
-from app.models.user import User
 from app.schemas.grid import (
     GridCellRead,
     GridCellUpsert,
@@ -20,14 +19,14 @@ from app.schemas.grid import (
 router = APIRouter(prefix="/grids", tags=["grids"])
 
 
-async def _get_grid_or_404(db: AsyncSession, key: str) -> Grid:
+async def _get_grid_or_404(db: AsyncSession, household_id: str, key: str) -> Grid:
     result = await db.execute(
         select(Grid)
         .options(
             selectinload(Grid.columns),
             selectinload(Grid.rows).selectinload(GridRow.cells),
         )
-        .where(Grid.key == key)
+        .where(Grid.key == key, Grid.household_id == household_id)
     )
     grid = result.scalar_one_or_none()
     if grid is None:
@@ -39,9 +38,9 @@ async def _get_grid_or_404(db: AsyncSession, key: str) -> Grid:
 async def get_grid(
     key: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    return await _get_grid_or_404(db, key)
+    return await _get_grid_or_404(db, household_id, key)
 
 
 @router.post("/{key}/columns", response_model=GridColumnRead)
@@ -49,9 +48,9 @@ async def add_column(
     key: str,
     payload: GridColumnCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    grid = await _get_grid_or_404(db, key)
+    grid = await _get_grid_or_404(db, household_id, key)
     max_order = max((c.order_index for c in grid.columns), default=-1)
     column = GridColumn(grid_id=grid.id, label=payload.label, order_index=max_order + 1)
     db.add(column)
@@ -65,9 +64,9 @@ async def add_row(
     key: str,
     payload: GridRowCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    grid = await _get_grid_or_404(db, key)
+    grid = await _get_grid_or_404(db, household_id, key)
     max_order = max((r.order_index for r in grid.rows), default=-1)
     row = GridRow(grid_id=grid.id, label=payload.label, order_index=max_order + 1)
     db.add(row)
@@ -83,9 +82,9 @@ async def delete_column(
     key: str,
     column_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    grid = await _get_grid_or_404(db, key)
+    grid = await _get_grid_or_404(db, household_id, key)
     result = await db.execute(
         select(GridColumn).where(GridColumn.id == column_id, GridColumn.grid_id == grid.id)
     )
@@ -102,9 +101,9 @@ async def delete_row(
     key: str,
     row_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    grid = await _get_grid_or_404(db, key)
+    grid = await _get_grid_or_404(db, household_id, key)
     result = await db.execute(
         select(GridRow).where(GridRow.id == row_id, GridRow.grid_id == grid.id)
     )
@@ -121,9 +120,9 @@ async def upsert_cell(
     key: str,
     payload: GridCellUpsert,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    household_id: str = Depends(get_household_id),
 ):
-    grid = await _get_grid_or_404(db, key)
+    grid = await _get_grid_or_404(db, household_id, key)
     row_ids = {r.id for r in grid.rows}
     column_ids = {c.id for c in grid.columns}
     if payload.row_id not in row_ids or payload.column_id not in column_ids:

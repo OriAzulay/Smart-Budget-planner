@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.grid import Grid, GridColumn, GridRow
+from app.models.household import Household
 
 MONTH_NAMES = [
     "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
@@ -33,14 +34,15 @@ DEFAULT_GRIDS = [
 ]
 
 
-async def seed_default_grids(db: AsyncSession) -> None:
-    """Idempotently create the 3 default grids (matching the reference Excel) if missing."""
+async def seed_household_grids(db: AsyncSession, household_id: str) -> None:
+    """Add whichever default grids (matching the reference Excel) the household lacks. The caller commits."""
+    result = await db.execute(select(Grid.key).where(Grid.household_id == household_id))
+    existing = set(result.scalars().all())
     for spec in DEFAULT_GRIDS:
-        result = await db.execute(select(Grid).where(Grid.key == spec["key"]))
-        if result.scalar_one_or_none() is not None:
+        if spec["key"] in existing:
             continue
 
-        grid = Grid(key=spec["key"], title=spec["title"])
+        grid = Grid(household_id=household_id, key=spec["key"], title=spec["title"])
         db.add(grid)
         await db.flush()
 
@@ -49,4 +51,9 @@ async def seed_default_grids(db: AsyncSession) -> None:
         for i, label in enumerate(spec["rows"]):
             db.add(GridRow(grid_id=grid.id, label=label, order_index=i))
 
+
+async def seed_default_grids(db: AsyncSession) -> None:
+    """Make sure every household has the default grids."""
+    for household_id in (await db.execute(select(Household.id))).scalars().all():
+        await seed_household_grids(db, household_id)
     await db.commit()

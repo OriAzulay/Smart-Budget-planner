@@ -27,6 +27,8 @@ function errorMessage(status?: number, detail?: unknown) {
 export default function NewUserPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" })
+  const [separate, setSeparate] = useState(false)
+  const [householdName, setHouseholdName] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -43,9 +45,20 @@ export default function NewUserPage() {
       return
     }
 
+    const household = householdName.trim()
+    if (separate && !household) {
+      setError("צריך לתת שם למשק הבית החדש.")
+      return
+    }
+
     setLoading(true)
     try {
-      await authApi.register({ name: formData.name, email: formData.email, password: formData.password })
+      await authApi.register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        ...(separate && { household_name: household }),
+      })
       router.push("/users")
     } catch (err: any) {
       setError(errorMessage(err?.response?.status, err?.response?.data?.detail))
@@ -81,6 +94,39 @@ export default function NewUserPage() {
                 />
               </div>
             ))}
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground/80">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={separate}
+                  onChange={(e) => setSeparate(e.target.checked)}
+                  aria-describedby="household-hint"
+                  disabled={loading}
+                />
+                משק בית נפרד
+              </label>
+              <p id="household-hint" className="text-sm text-muted-foreground">
+                {separate
+                  ? "המשתמש יתחיל תקציב חדש וריק, ולא יראה את התקציב שלכם."
+                  : "המשתמש יצטרף למשק הבית שלכם, ויוכל לראות ולערוך את כל התקציב."}
+              </p>
+              {separate && (
+                <div>
+                  <label htmlFor="householdName" className="block text-sm font-medium text-foreground/80 mb-1">
+                    שם משק הבית
+                  </label>
+                  <Input
+                    id="householdName"
+                    value={householdName}
+                    onChange={(e) => setHouseholdName(e.target.value)}
+                    maxLength={255}
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-4">
               <Button type="submit" disabled={loading}>
                 {loading ? "מוסיף..." : "הוספה"}

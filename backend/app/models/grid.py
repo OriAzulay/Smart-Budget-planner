@@ -11,11 +11,13 @@ class Grid(Base):
     """A named editable grid (predefined columns/rows, user-extensible)."""
 
     __tablename__ = "grids"
+    __table_args__ = (UniqueConstraint("household_id", "key", name="uq_grid_household_key"),)
 
     id: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
-    key: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    household_id: Mapped[str] = mapped_column(ForeignKey("households.id"))
+    key: Mapped[str] = mapped_column(String(50), index=True)
     title: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow

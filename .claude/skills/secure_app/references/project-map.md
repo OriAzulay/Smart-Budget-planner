@@ -18,11 +18,11 @@ Audit the full app first. State for every finding which deployment it affects.
 | Input | Location |
 |---|---|
 | API routes | `backend/app/routers/{auth,users,stats,grids,months}.py`, registered in `backend/app/main.py` |
-| Auth and role dependencies | `backend/app/dependencies.py`: `get_current_user`, `require_admin` |
+| Auth and role dependencies | `backend/app/dependencies.py`: `get_current_user`, `get_household_id`, `require_admin` |
 | Password hashing, JWT create/decode | `backend/app/services/auth_service.py` |
 | Token lifetime, algorithm, secret | `backend/app/config.py`, `backend/.env` (check names only, don't print values), `docker-compose.yml` |
 | Request bodies clients can send | `backend/app/schemas/` |
-| Data model and ownership | `backend/app/models/`: `User`, `Grid*`, `Month`, `MonthLineItem` |
+| Data model and ownership | `backend/app/models/`: `Household` owns `User`, `Grid` and `Month`; `backend/tests/test_households.py` |
 | CORS | `CORSMiddleware` in `backend/app/main.py` |
 | Admin account setup | `backend/create_admin.py` (prompts for the password) |
 | Frontend session and token | `frontend/lib/auth.ts` (NextAuth v5), `frontend/lib/api.ts` (Bearer header) |

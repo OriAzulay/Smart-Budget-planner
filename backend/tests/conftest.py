@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import get_db
 from app.main import app
 from app.models.base import Base
+from app.models.household import Household
 from app.models.user import User, UserRole
 from app.services.auth_service import create_token, hash_password
 
@@ -55,9 +56,23 @@ async def client(session_factory):
     app.dependency_overrides.clear()
 
 
-async def _create_user(session_factory, *, email, name, password, role, is_active=True):
+async def _create_household(session_factory, name):
+    async with session_factory() as session:
+        household = Household(name=name)
+        session.add(household)
+        await session.commit()
+        return household
+
+
+@pytest_asyncio.fixture
+async def household(session_factory):
+    return await _create_household(session_factory, "Household A")
+
+
+async def _create_user(session_factory, *, household, email, name, password, role, is_active=True):
     async with session_factory() as session:
         user = User(
+            household_id=household.id,
             email=email,
             name=name,
             hashed_password=hash_password(password),
@@ -71,9 +86,10 @@ async def _create_user(session_factory, *, email, name, password, role, is_activ
 
 
 @pytest_asyncio.fixture
-async def regular_user(session_factory):
+async def regular_user(session_factory, household):
     return await _create_user(
         session_factory,
+        household=household,
         email="user@example.com",
         name="Regular User",
         password="password123",
@@ -82,13 +98,27 @@ async def regular_user(session_factory):
 
 
 @pytest_asyncio.fixture
-async def admin_user(session_factory):
+async def admin_user(session_factory, household):
     return await _create_user(
         session_factory,
+        household=household,
         email="admin@example.com",
         name="Admin User",
         password="password123",
         role=UserRole.ADMIN,
+    )
+
+
+@pytest_asyncio.fixture
+async def outsider(session_factory):
+    """A user of another household."""
+    return await _create_user(
+        session_factory,
+        household=await _create_household(session_factory, "Household B"),
+        email="outsider@example.com",
+        name="Outsider",
+        password="password123",
+        role=UserRole.USER,
     )
 
 

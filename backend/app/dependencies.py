@@ -48,6 +48,11 @@ async def get_current_user(
     return user
 
 
+async def get_household_id(current_user: User = Depends(get_current_user)) -> str:
+    """The household whose budget this request may touch. Budget queries must filter by it."""
+    return current_user.household_id
+
+
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Dependency to require admin role."""
     if current_user.role != UserRole.ADMIN:

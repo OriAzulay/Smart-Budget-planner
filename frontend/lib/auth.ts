@@ -53,6 +53,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             role: user.role,
             is_active: user.is_active,
             created_at: user.created_at,
+            household_name: user.household_name,
             accessToken: access_token,
           }
         } catch (error: any) {

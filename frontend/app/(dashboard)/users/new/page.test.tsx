@@ -29,6 +29,16 @@ describe("NewUserPage", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/users"))
   })
 
+  it("creates a separate household when asked", async () => {
+    register.mockResolvedValue({})
+    render(<NewUserPage />)
+    await userEvent.click(screen.getByRole("checkbox", { name: "משק בית נפרד" }))
+    await userEvent.type(screen.getByLabelText("שם משק הבית"), " משפחת כהן ")
+    await fill("a-long-password")
+
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ household_name: "משפחת כהן" }))
+  })
+
   it("rejects short and mismatched passwords before calling the server", async () => {
     const { unmount } = render(<NewUserPage />)
     await fill("short")

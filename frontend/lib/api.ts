@@ -58,7 +58,7 @@ export const apiClient = (): AxiosInstance => {
 
 // API endpoints
 export const authApi = {
-  register: (data: { name: string; email: string; password: string }) =>
+  register: (data: { name: string; email: string; password: string; household_name?: string }) =>
     apiClient().post("/auth/register", data),
   login: (data: { email: string; password: string }) =>
     apiClient().post("/auth/login", data),

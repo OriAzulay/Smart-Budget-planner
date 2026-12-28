@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Bash
 
 # upload_xml: import a budget workbook into the app
 
-Loads the user's budget workbook into `backend/budget.db`, **replacing all existing budget data**. Users and the table structure (row and column names) are kept. Everything else comes from the Excel file.
+Loads the user's budget workbook into `backend/budget.db`, **replacing all existing budget data of one household**. Users and the table structure (row and column names) are kept. Everything else comes from the Excel file.
 
 ## Steps
 
@@ -22,7 +22,7 @@ Loads the user's budget workbook into `backend/budget.db`, **replacing all exist
    - `IMPORT FAILED` means the workbook layout differs from what's expected (see below). Tell the user what's missing and stop.
    - A warning that a **total doesn't match** or a **row is outside the ranges** means data would be lost or miscounted. Show it to the user and ask before continuing.
    - "has no amount (saved as 0)" warnings are expected. Mention them in the summary; there's no need to ask.
-4. **Import.** Run the same command without `--dry-run`. The script first saves a backup, `backend/budget.backup-<timestamp>.db`, then writes everything in one transaction. If anything fails, nothing changes.
+4. **Import.** Run the same command without `--dry-run`. If the database has several households, the script stops and lists them: ask the user which one, and add `--household "<name>"`. Other households are never touched. The script first saves a backup, `backend/budget.backup-<timestamp>.db`, then writes everything in one transaction. If anything fails, nothing changes.
 5. **Report** to the user, in Hebrew:
    - the months imported, with income, fixed and variable totals for each
    - the warnings
@@ -34,7 +34,7 @@ Loads the user's budget workbook into `backend/budget.db`, **replacing all exist
 ## Fixed rules (agreed with the user, built into the script)
 
 - A blank cell or a cell with `-` stays **empty**. A month line item has to have an amount, so a named row with no amount is saved as **0**.
-- **Month sheets** are named `<חודש>_<yy>` (for example `ינואר_26`) and become the month tabs `<חודש> 20<yy>`, in workbook order. All existing months are deleted first.
+- **Month sheets** are named `<חודש>_<yy>` (for example `ינואר_26`) and become the month tabs `<חודש> 20<yy>`, in workbook order. All existing months of the household are deleted first.
   - **Income** is every row between "מקור הכנסה" and "סכום עו"ש התחלתי". Extra income rows are added even when the Excel total skips them.
   - **Fixed and variable expenses** come from the `=SUM(Cx:Cy)` formulas under the summary labels "הוצאות קבועות" / "הוצאות משתנות". Column D goes into the notes.
   - **Opening and closing balances** come from "סכום עו"ש התחלתי" / "סכום עו"ש סופי".

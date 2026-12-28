@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, StringConstraints, field_validator
 
 from app.models.user import UserRole
 from app.services.auth_service import validate_password
@@ -13,6 +14,10 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
+    # Set to start a new, separate household. Left out, the user joins the admin's own.
+    household_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ] | None = None
 
     @field_validator("password")
     @classmethod
@@ -37,6 +42,7 @@ class UserRead(BaseModel):
     email: str
     role: UserRole
     is_active: bool
+    household_name: str
     created_at: datetime
 
     class Config:

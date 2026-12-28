@@ -19,7 +19,7 @@
 **Budget tracking**
 - A tab for every month with income, fixed and variable expenses, and opening and closing balances
 - Editable yearly tables for monthly balances, savings, and recurring house expenses, with row and column totals
-- Light and dark themes, a full right-to-left Hebrew UI, and admin-only user management
+- Light and dark themes, a full right-to-left Hebrew UI, admin-only user management, and a shared budget per household
 
 **Results analysis** (`/analysis`)
 Upload one or more `.xlsx` budget workbooks, or press *"נסו עם נתוני דוגמה"* to load sample data. The file is parsed in the browser and never leaves it. The page shows:

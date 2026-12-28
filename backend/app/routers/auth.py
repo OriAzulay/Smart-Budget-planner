@@ -14,6 +14,7 @@ from app.services.auth_service import (
     hash_password,
     verify_password,
 )
+from app.services.household_service import create_household
 from app.dependencies import get_current_user, require_admin
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -25,7 +26,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    """Create a new user (admin only)."""
+    """Create a new user (admin only), in the admin's household unless a new one is named."""
     # Check if user already exists
     result = await db.execute(select(User).where(User.email == user_data.email))
     existing_user = result.scalar_one_or_none()
@@ -35,8 +36,13 @@ async def register(
             detail="Email already registered",
         )
 
+    household_id = current_user.household_id
+    if user_data.household_name is not None:
+        household_id = (await create_household(db, user_data.household_name)).id
+
     # Create new user
     new_user = User(
+        household_id=household_id,
         email=user_data.email,
         name=user_data.name,
         hashed_password=hash_password(user_data.password),

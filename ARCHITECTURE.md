@@ -43,17 +43,17 @@ backend/
     main.py            FastAPI app, CORS, router registration, seeds the default grids on startup
     config.py          Settings from the environment (DATABASE_URL, SECRET_KEY, ...)
     database.py        Async engine and session factory
-    dependencies.py    get_current_user and admin checks (Bearer JWT)
-    models/            SQLAlchemy 2 models: User, Grid/GridColumn/GridRow/GridCell, Month/MonthLineItem
+    dependencies.py    get_current_user, get_household_id and admin checks (Bearer JWT)
+    models/            SQLAlchemy 2 models: Household, User, Grid/GridColumn/GridRow/GridCell, Month/MonthLineItem
     schemas/           Pydantic request and response models
     routers/           auth, users, stats, grids, months
-    services/          auth (bcrypt, JWT), grid seeding, month creation
+    services/          auth (bcrypt, JWT), households, grid seeding, month creation
   alembic/             Migrations; the schema is owned by Alembic, not create_all
   tests/               pytest with an in-memory SQLite database and httpx
 
 frontend/
   app/
-    (auth)/            login, register
+    (auth)/            login
     (dashboard)/       dashboard (main grids, house expenses, month tabs), analysis, users
     api/auth/          NextAuth route handlers
   components/
@@ -75,15 +75,17 @@ docs/media/            Images used by the README
 
 ## Backend
 
-Requests go through **routers → services → models**, with Pydantic schemas at the edges. Every budget endpoint depends on `get_current_user`, and user management also requires the admin role.
+Requests go through **routers → services → models**, with Pydantic schemas at the edges. User management requires the admin role.
+
+**Households own the budget.** Every user, month and grid belongs to one household, and its members share everything in it. Budget endpoints depend on `get_household_id` and filter every query by it, so another household's records answer 404, also for admins. A new budget endpoint must do the same; `tests/test_households.py` is the place to cover it. The admin role manages the users of all households.
 
 | Router | Endpoints | Notes |
 |---|---|---|
-| `auth` | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Register is admin only. Login returns a JWT signed with `SECRET_KEY`; the server refuses to start with an example or short secret. |
+| `auth` | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Register is admin only; the new user joins the admin's household, or starts a new one when `household_name` is sent. Login returns a JWT signed with `SECRET_KEY`; the server refuses to start with an example or short secret. |
 | `users` | list, get, update, delete | Admin only |
 | `stats` | `GET /stats/overview` | User counts |
-| `grids` | get a grid by key, add or delete rows and columns, upsert a cell | Three grids are seeded on startup: `monthly_balances`, `monthly_summary`, `fixed_expenses` |
-| `months` | list, create, get, update, delete; add, update or delete line items | A new month copies the first month's rows with the amounts at zero. Totals are computed per request. |
+| `grids` | get a grid by key, add or delete rows and columns, upsert a cell | Three grids are seeded for each household: `monthly_balances`, `monthly_summary`, `fixed_expenses` |
+| `months` | list, create, get, update, delete; add, update or delete line items | A new month copies the household's first month's rows with the amounts at zero. Totals are computed per request. |
 
 Line items have a category of `income`, `fixed_expense` or `variable_expense`.
 

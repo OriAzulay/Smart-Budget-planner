@@ -8,9 +8,9 @@ pytestmark = pytest.mark.asyncio
 
 
 @pytest_asyncio.fixture
-async def seeded_grid(session_factory):
+async def seeded_grid(session_factory, household):
     async with session_factory() as session:
-        grid = Grid(key="test_grid", title="Test Grid")
+        grid = Grid(household_id=household.id, key="test_grid", title="Test Grid")
         session.add(grid)
         await session.flush()
         column = GridColumn(grid_id=grid.id, label="Col A", order_index=0)

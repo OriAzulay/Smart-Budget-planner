@@ -7,6 +7,7 @@ export interface User {
   role: "admin" | "user"
   is_active: boolean
   created_at: string
+  household_name: string
 }
 
 export interface AuthSession {

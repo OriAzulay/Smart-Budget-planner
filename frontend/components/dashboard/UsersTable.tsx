@@ -110,6 +110,7 @@ export function UsersTable() {
                   <TableRow>
                     <TableHead>שם</TableHead>
                     <TableHead>אימייל</TableHead>
+                    <TableHead>משק בית</TableHead>
                     <TableHead>תפקיד</TableHead>
                     <TableHead>סטטוס</TableHead>
                     <TableHead>נוצר</TableHead>
@@ -122,6 +123,7 @@ export function UsersTable() {
                         {user.name}
                       </TableCell>
                       <TableCell dir="ltr" className="text-right">{user.email}</TableCell>
+                      <TableCell>{user.household_name}</TableCell>
                       <TableCell>
                         <Badge
                           variant={
