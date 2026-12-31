@@ -8,7 +8,7 @@
 
 [**▶ Try the live demo**](https://budgy-planner-demo.vercel.app) · [Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Run locally](#run-locally)
 
-![A tour of the demo: the dashboard, a month tab, and the results analysis](docs/media/tour.gif)
+![A tour of the demo: the welcome dialog, the guided tour, and the results analysis](docs/media/tour.gif)
 
 </div>
 
@@ -37,11 +37,12 @@ There is also a downloadable Excel template in the expected format.
 
 ## Screenshots
 
-The screenshots show the app filled with sample data. The live demo starts empty.
+The screenshots show the demo with its sample data, which one click loads. Without it, the live demo starts empty.
 
 | | Light | Dark |
 |---|---|---|
 | Dashboard | ![Dashboard, light](docs/media/light-dashboard.png) | ![Dashboard, dark](docs/media/dark-dashboard.png) |
+| Guided tour | ![Guided tour, light](docs/media/light-tour.png) | ![Guided tour, dark](docs/media/dark-tour.png) |
 | Month tab | ![Month tab, light](docs/media/light-month.png) | ![Month tab, dark](docs/media/dark-month.png) |
 | Analysis: summary | ![Analysis summary, light](docs/media/light-analysis-banner.png) | ![Analysis summary, dark](docs/media/dark-analysis-banner.png) |
 | Analysis: trends | ![Analysis trends, light](docs/media/light-analysis-trends.png) | ![Analysis trends, dark](docs/media/dark-analysis-trends.png) |

@@ -21,13 +21,25 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3001"
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/media")
 const VIEWPORT = { width: 1440, height: 900 }
 const GIF_WIDTH = 960
+const MONTH = "מרץ 2026" // One of the months the demo's sample data fills.
 
-async function openDemo(browser, theme) {
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: "he-IL", colorScheme: theme })
-  await context.addInitScript((t) => {
-    localStorage.setItem("theme", t)
-    localStorage.setItem("demo-tour-seen", "1") // Keeps the welcome dialog out of the pictures.
-  }, theme)
+/** Opens the demo filled with its sample data, or as a first-time visitor sees it. */
+async function openDemo(browser, theme, { firstVisit = false } = {}) {
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    locale: "he-IL",
+    colorScheme: theme,
+    reducedMotion: "reduce", // No tour animation to catch halfway.
+  })
+  await context.addInitScript(
+    ([t, first]) => {
+      localStorage.setItem("theme", t)
+      if (first) return
+      localStorage.setItem("demo-tour-seen", "1")
+      sessionStorage.setItem("demo-sample", "on")
+    },
+    [theme, firstVisit]
+  )
   const page = await context.newPage()
   await page.goto(BASE_URL)
   await page.waitForURL("**/dashboard", { timeout: 60_000 })
@@ -38,7 +50,7 @@ async function openDemo(browser, theme) {
 /** Waits until the session is known and no table is still loading. */
 async function settle(page) {
   await page.waitForLoadState("networkidle")
-  await page.getByText("משתמש דמו").first().waitFor({ timeout: 30_000 })
+  await page.getByText(/^(משתמש דמו|בר מוח)$/).first().waitFor({ timeout: 30_000 })
   await page.waitForFunction(() => !document.querySelector("main")?.innerText.includes("טוען"), null, { timeout: 30_000 })
   await page.waitForTimeout(800)
 }
@@ -66,12 +78,35 @@ async function openMonth(page, name) {
   await settle(page)
 }
 
+/** Goes from the tour's current step to a later one, doing what each step asks for. */
+async function tourTo(page, step) {
+  const at = (n) => page.getByText(new RegExp(`^שלב ${n} מתוך`)).waitFor({ timeout: 15_000 })
+  const current = async () => Number((await page.locator(".driver-popover-progress-text").innerText()).match(/\d+/)[0])
+  for (let n = await current(); n < step; n++) {
+    const next = page.getByRole("button", { name: "הבא", exact: true })
+    if (await next.count()) await next.click()
+    else await page.locator(".driver-active-element").click()
+    await at(n + 1)
+  }
+  await page.waitForTimeout(500)
+}
+
+async function startFullTour(page) {
+  await page.getByRole("button", { name: "עזרה" }).click()
+  await page.getByRole("button", { name: "סיור מלא מההתחלה" }).click()
+  await page.locator(".driver-popover").waitFor()
+}
+
 async function screenshots(browser, theme) {
   const { context, page } = await openDemo(browser, theme)
   const shot = (name) => page.screenshot({ path: path.join(OUT, `${theme}-${name}.png`) })
 
   await shot("dashboard")
-  await openMonth(page, "אוגוסט 2026")
+  await startFullTour(page)
+  await tourTo(page, 7)
+  await shot("tour")
+  await page.keyboard.press("Escape")
+  await openMonth(page, MONTH)
   await shot("month")
 
   await loadSampleAnalysis(page)
@@ -114,13 +149,21 @@ function toFrame(buffer) {
 }
 
 async function tourGif(browser) {
-  const { context, page } = await openDemo(browser, "light")
+  const { context, page } = await openDemo(browser, "light", { firstVisit: true })
   const frames = []
   const capture = async (delay) => frames.push({ ...toFrame(await page.screenshot()), delay })
 
-  await capture(1800)
-  await openMonth(page, "אוגוסט 2026")
-  await capture(1800)
+  // The guided tour, with the sample data filled in.
+  await capture(2200)
+  await page.getByRole("button", { name: "התחל עם נתוני דוגמה" }).click()
+  await page.locator(".driver-popover").waitFor()
+  await settle(page)
+  for (const step of [4, 5, 7, 8, 10, 11]) {
+    await tourTo(page, step)
+    await capture(2200)
+  }
+  await page.getByRole("button", { name: "דלג על ההדגמה" }).click()
+
   await page.goto(`${BASE_URL}/analysis`)
   await settle(page)
   await capture(1500)
@@ -146,9 +189,7 @@ async function tourGif(browser) {
 await mkdir(OUT, { recursive: true })
 const browser = await chromium.launch()
 try {
-  await screenshots(browser, "light")
-  await screenshots(browser, "dark")
-  await tourGif(browser)
+  await Promise.all([screenshots(browser, "light"), screenshots(browser, "dark"), tourGif(browser)])
   console.log(`Media written to ${OUT}`)
 } finally {
   await browser.close()
