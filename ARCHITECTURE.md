@@ -60,6 +60,7 @@ frontend/
     dashboard/         GridTable, MonthLineItemTable, BudgetTabBar, UsersTable
     analysis/          The results analysis page: view, banner, sections, charts
     demo/              DemoBanner
+    tour/              The demo's welcome dialog, guided tour and help button
     layout/, theme/, ui/
   lib/
     api.ts             axios client: adds the JWT, signs out on 401, uses the demo adapter in demo mode
@@ -114,6 +115,14 @@ Everything happens in the browser. The uploaded file is never sent anywhere.
 - **`lib/demo/mockApi.ts`** is an axios adapter that answers every route `lib/api.ts` calls, with the same response shapes as FastAPI. Its store is a module variable, so a page refresh empties it again.
 - **`lib/demo/seed.ts`** generates two years of a fictional family's budget from fixed rules and a seeded random source. It names the month tabs, and `demoWorkbook.ts` fills the Excel template with it for the analysis page's sample data.
 - **`lib/auth.ts`** returns the demo user without calling a backend, and falls back to a fixed secret, since the session holds nothing real.
+
+### Guided tour
+
+First-time visitors get a welcome dialog and a 16-step tour; the "?" button restarts it or explains the current page.
+
+- **`components/tour/tourSteps.ts`** lists the steps as data. Each names its page and the `data-tour` attribute of the element it highlights, so keep those attributes when changing a component.
+- **`components/tour/DemoTour.tsx`** holds the current step, moves between pages and waits for elements that load late. [driver.js](https://driverjs.com) draws the highlight and the popover.
+- `localStorage` remembers that the visitor saw the welcome dialog. `sessionStorage` keeps the current step, so the tour continues after the sample data reloads the page.
 
 Code that runs in the Next.js middleware (Edge runtime) must not import exceljs. That is why the month names live in `lib/analysis/months.ts`.
 

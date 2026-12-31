@@ -52,7 +52,7 @@ export default function MonthPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div data-tour="month-summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl p-5 bg-income/15 text-income">
           <p className="text-foreground/70 text-sm mb-1">הכנסה חודשית</p>
           <p className="text-2xl font-bold">{formatCurrency(month.total_income)}</p>
@@ -110,27 +110,31 @@ export default function MonthPage() {
         />
       </div>
 
-      <MonthLineItemTable
-        monthId={id}
-        category="income"
-        title="הכנסות חודשיות"
-        items={incomeItems}
-        onChange={load}
-      />
-      <MonthLineItemTable
-        monthId={id}
-        category="fixed_expense"
-        title="הוצאות קבועות"
-        items={fixedItems}
-        onChange={load}
-      />
-      <MonthLineItemTable
-        monthId={id}
-        category="variable_expense"
-        title="הוצאות משתנות"
-        items={variableItems}
-        onChange={load}
-      />
+      <div data-tour="month-income">
+        <MonthLineItemTable
+          monthId={id}
+          category="income"
+          title="הכנסות חודשיות"
+          items={incomeItems}
+          onChange={load}
+        />
+      </div>
+      <div data-tour="month-expenses" className="space-y-6">
+        <MonthLineItemTable
+          monthId={id}
+          category="fixed_expense"
+          title="הוצאות קבועות"
+          items={fixedItems}
+          onChange={load}
+        />
+        <MonthLineItemTable
+          monthId={id}
+          category="variable_expense"
+          title="הוצאות משתנות"
+          items={variableItems}
+          onChange={load}
+        />
+      </div>
     </div>
   )
 }

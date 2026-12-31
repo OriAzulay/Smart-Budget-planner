@@ -2,6 +2,7 @@ import { SessionProvider } from "next-auth/react"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { Topbar } from "@/components/layout/Topbar"
 import { DemoBanner } from "@/components/demo/DemoBanner"
+import { DemoTour } from "@/components/tour/DemoTour"
 
 export default function DashboardLayout({
   children,
@@ -18,6 +19,7 @@ export default function DashboardLayout({
           {children}
         </main>
       </div>
+      <DemoTour />
     </div>
   )
 }

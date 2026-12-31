@@ -112,10 +112,10 @@ export function GridTable({ gridKey, title, totalsMode = "row" }: GridTableProps
   }
 
   return (
-    <Card dir="rtl" className="overflow-hidden">
+    <Card dir="rtl" data-tour={`grid-${gridKey}`} className="overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between gap-3 bg-muted border-b">
         <CardTitle className="text-lg">{title}</CardTitle>
-        <div className="flex items-center gap-2">
+        <div data-tour={`grid-${gridKey}-actions`} className="flex items-center gap-2">
           <InlineAddPopover
             triggerLabel="הוסף עמודה"
             inputPlaceholder="שם עמודה"
@@ -164,7 +164,7 @@ export function GridTable({ gridKey, title, totalsMode = "row" }: GridTableProps
             </TableRow>
           </TableHeader>
           <TableBody>
-            {grid.rows.map((row) => (
+            {grid.rows.map((row, r) => (
               <TableRow key={row.id} className="group">
                 <TableCell className="font-semibold text-foreground/80 sticky right-0 bg-inherit">
                   <span className="inline-flex items-center gap-1">
@@ -178,12 +178,13 @@ export function GridTable({ gridKey, title, totalsMode = "row" }: GridTableProps
                     </button>
                   </span>
                 </TableCell>
-                {grid.columns.map((col) => {
+                {grid.columns.map((col, c) => {
                   const isDirty = Boolean(pending[`${row.id}:${col.id}`])
                   return (
                     <TableCell key={col.id} className="text-center p-1">
                       <input
                         type="number"
+                        data-tour={r === 0 && c === 0 ? `grid-${gridKey}-cell` : undefined}
                         defaultValue={cellValue(row, col.id) ?? ""}
                         onBlur={(e) => handleCellChange(row.id, col.id, e.target.value)}
                         placeholder="—"

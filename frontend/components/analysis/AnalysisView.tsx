@@ -148,6 +148,7 @@ export function AnalysisView() {
       </div>
 
       <div
+        data-tour="analysis-upload"
         onDragOver={(e) => {
           e.preventDefault()
           setDragging(true)

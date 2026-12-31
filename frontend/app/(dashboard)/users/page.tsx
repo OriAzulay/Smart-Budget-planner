@@ -21,7 +21,9 @@ export default function UsersPage() {
         </Link>
       </div>
 
-      <UsersTable />
+      <div data-tour="users-table">
+        <UsersTable />
+      </div>
     </div>
   )
 }

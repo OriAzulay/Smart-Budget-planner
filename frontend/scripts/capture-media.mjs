@@ -24,7 +24,10 @@ const GIF_WIDTH = 960
 
 async function openDemo(browser, theme) {
   const context = await browser.newContext({ viewport: VIEWPORT, locale: "he-IL", colorScheme: theme })
-  await context.addInitScript((t) => localStorage.setItem("theme", t), theme)
+  await context.addInitScript((t) => {
+    localStorage.setItem("theme", t)
+    localStorage.setItem("demo-tour-seen", "1") // Keeps the welcome dialog out of the pictures.
+  }, theme)
   const page = await context.newPage()
   await page.goto(BASE_URL)
   await page.waitForURL("**/dashboard", { timeout: 60_000 })

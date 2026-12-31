@@ -1,0 +1,80 @@
+/* The tour popover in the app's colors, right to left. Follows the light and dark themes. */
+.driver-popover.demo-tour {
+  direction: rtl;
+  text-align: right;
+  width: 340px;
+  max-width: calc(100vw - 20px);
+  padding: 18px;
+  border: 1px solid rgb(var(--border));
+  border-radius: 14px;
+  background-color: rgb(var(--surface));
+  color: rgb(var(--foreground));
+  font-family: var(--font-rubik), sans-serif;
+  --driver-instruction-background: rgb(var(--accent));
+  --driver-instruction-radius: 8px;
+  --driver-instruction-indicator-color: rgb(var(--primary));
+}
+
+.demo-tour .driver-popover-title {
+  font-size: 17px;
+}
+
+.demo-tour .driver-popover-arrow-side-top { border-top-color: rgb(var(--surface)); }
+.demo-tour .driver-popover-arrow-side-bottom { border-bottom-color: rgb(var(--surface)); }
+.demo-tour .driver-popover-arrow-side-left { border-left-color: rgb(var(--surface)); }
+.demo-tour .driver-popover-arrow-side-right { border-right-color: rgb(var(--surface)); }
+
+.demo-tour .driver-popover-progress-text {
+  color: rgb(var(--muted-foreground));
+}
+
+.demo-tour .driver-popover-footer-btn {
+  padding: 7px 14px;
+  border-color: rgb(var(--border));
+  border-radius: 8px;
+  background-color: transparent;
+  color: rgb(var(--foreground));
+  font-size: 14px;
+}
+
+.demo-tour .driver-popover-footer-btn:hover {
+  background-color: rgb(var(--accent));
+}
+
+.demo-tour .driver-popover-next-btn,
+.demo-tour .driver-popover-next-btn:hover {
+  border-color: rgb(var(--primary));
+  background-color: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+}
+
+.demo-tour .tour-skip {
+  display: block;
+  margin-top: 12px;
+  color: rgb(var(--muted-foreground));
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.demo-tour .tour-skip:hover {
+  color: rgb(var(--foreground));
+}
+
+.demo-tour .driver-popover-footer-btn:focus-visible,
+.demo-tour .tour-skip:focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 2px;
+}
+
+/* On phones the popover sits at the bottom of the screen instead of next to the element. */
+@media (max-width: 640px) {
+  .driver-popover.demo-tour {
+    inset: auto 10px 10px 10px !important;
+    width: auto;
+  }
+
+  .demo-tour .driver-popover-arrow {
+    display: none;
+  }
+}

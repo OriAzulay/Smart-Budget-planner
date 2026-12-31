@@ -30,7 +30,7 @@ export function Sidebar() {
   const { data: session } = useSession()
 
   return (
-    <aside className="hidden md:flex w-64 h-screen sticky top-0 bg-sidebar text-sidebar-foreground border-l border-sidebar-border flex-col">
+    <aside data-tour="sidebar" className="hidden md:flex w-64 h-screen sticky top-0 bg-sidebar text-sidebar-foreground border-l border-sidebar-border flex-col">
       <div className="p-6 border-b border-sidebar-border text-right">
         <h1 className="text-xl font-bold">💰 תקציב משפחתי</h1>
         <p className="text-muted-foreground text-xs mt-1">ניהול תקציב חכם</p>
@@ -49,6 +49,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              data-tour={`nav-${item.href.slice(1)}`}
               className={cn(
                 "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors flex-row-reverse justify-end",
                 isActive

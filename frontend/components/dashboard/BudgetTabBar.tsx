@@ -14,8 +14,8 @@ const HEBREW_MONTHS = [
 ]
 
 const staticTabs = [
-  { label: "ראשי", href: "/dashboard" },
-  { label: "הוצאות קבועות", href: "/dashboard/house-expenses" },
+  { label: "ראשי", href: "/dashboard", tour: "tab-home" },
+  { label: "הוצאות קבועות", href: "/dashboard/house-expenses", tour: "tab-house" },
 ]
 
 export function BudgetTabBar() {
@@ -41,34 +41,37 @@ export function BudgetTabBar() {
   return (
     <div dir="rtl" className="flex items-center gap-2 px-6 py-3 bg-surface border-b border-border overflow-x-auto">
       {staticTabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} className={tabClass(pathname === tab.href)}>
+        <Link key={tab.href} href={tab.href} data-tour={tab.tour} className={tabClass(pathname === tab.href)}>
           {tab.label}
         </Link>
       ))}
 
       <div className="w-px self-stretch bg-border mx-1" />
 
-      {months.map((month) => (
+      {months.map((month, i) => (
         <Link
           key={month.id}
           href={`/dashboard/month/${month.id}`}
+          data-tour={i === 0 ? "tab-first-month" : undefined}
           className={tabClass(pathname === `/dashboard/month/${month.id}`)}
         >
           {month.name}
         </Link>
       ))}
 
-      <InlineAddPopover triggerLabel="הוסף חודש" onSubmit={async () => {}}>
-        {({ close }) => (
-          <AddMonthForm
-            onCreated={async (id) => {
-              close()
-              await loadMonths()
-              router.push(`/dashboard/month/${id}`)
-            }}
-          />
-        )}
-      </InlineAddPopover>
+      <div data-tour="add-month" className="shrink-0">
+        <InlineAddPopover triggerLabel="הוסף חודש" onSubmit={async () => {}}>
+          {({ close }) => (
+            <AddMonthForm
+              onCreated={async (id) => {
+                close()
+                await loadMonths()
+                router.push(`/dashboard/month/${id}`)
+              }}
+            />
+          )}
+        </InlineAddPopover>
+      </div>
     </div>
   )
 }

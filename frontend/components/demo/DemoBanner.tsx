@@ -24,6 +24,7 @@ export function DemoBanner() {
   return (
     <div
       role="status"
+      data-tour="demo-banner"
       className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-warning/15 text-foreground px-4 py-2 text-sm border-b border-border"
     >
       <span className="inline-flex items-center gap-1.5 font-semibold">

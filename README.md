@@ -12,7 +12,7 @@
 
 </div>
 
-> **About the demo:** it runs entirely in your browser and starts empty, so you can enter your own numbers. Nothing is saved, and a refresh starts over. On the analysis page, *"נסו עם נתוני דוגמה"* loads two years of a fictional family's budget.
+> **About the demo:** a guided tour shows new visitors around, and the "?" button brings it back. It runs entirely in your browser and starts empty, so you can enter your own numbers. Nothing is saved, and a refresh starts over. On the analysis page, *"נסו עם נתוני דוגמה"* loads two years of a fictional family's budget.
 
 ## Features
 
